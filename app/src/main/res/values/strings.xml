@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Drishti</string>
+    <string name="home_offline_note">Works offline after setup. Image directions only.</string>
+    <string name="home_find_action">Find an item</string>
+    <string name="home_read_action">Read text</string>
+    <string name="home_find_hint">Locate a desk item in the camera image. Camera comes in Week 3.</string>
+    <string name="home_read_hint">Capture and read a short printed notice. OCR comes in Week 7.</string>
+    <string name="sim_badge">SIMULATED PREVIEW · WEEK 2</string>
+    <string name="action_repeat">Repeat</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_back_home">Back to Home</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open_tts_settings">Open TTS settings</string>
+</resources>

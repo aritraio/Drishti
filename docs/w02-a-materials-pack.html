@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Drishti W02-A — Synthetic Practice Print Pack (P01–P10 &amp; OOS)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 22mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.4;
+    }
+
+    .sheet {
+      padding: 22mm;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 12mm auto;
+      background: #ffffff;
+      border: 1px solid #d0d0d0;
+    }
+
+    /* Instructions page only (screen + optional print) */
+    .guide h1 {
+      font-size: 20pt;
+      margin: 0 0 8pt 0;
+    }
+
+    .guide h2 {
+      font-size: 13pt;
+      margin: 16pt 0 6pt 0;
+    }
+
+    .guide p, .guide li {
+      font-size: 11pt;
+      margin: 0 0 6pt 0;
+    }
+
+    .guide table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8pt;
+      font-size: 10pt;
+    }
+
+    .guide th, .guide td {
+      border: 1px solid #444444;
+      padding: 5pt 6pt;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    /* Pure single-column practice notices P01-P10:
+       no borders, icons, logos, headers, footers, or IDs on the front. */
+    .notice {
+      padding-top: 40mm;
+    }
+
+    .notice p {
+      margin: 0;
+      font-size: 18pt;
+      line-height: 1.45;
+      text-align: left;
+      max-width: 155mm;
+    }
+
+    /* Screen-only helper badge so operators know which sheet is which before printing */
+    .screen-label {
+      display: block;
+      margin-bottom: 14pt;
+      font-size: 9pt;
+      color: #666666;
+      letter-spacing: 0.04em;
+    }
+
+    /* Out-of-scope table sample (OOS-TABLE-01) */
+    .oos-title {
+      font-size: 16pt;
+      font-weight: bold;
+      margin: 0 0 12pt 0;
+    }
+
+    .oos-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13pt;
+    }
+
+    .oos-table th, .oos-table td {
+      border: 1.5px solid #000000;
+      padding: 8pt 10pt;
+      text-align: left;
+    }
+
+    /* Out-of-scope 2-column flyer (OOS-2COL-01) */
+    .oos-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12mm;
+      font-size: 13pt;
+      line-height: 1.45;
+    }
+
+    .oos-columns h2 {
+      font-size: 14pt;
+      margin: 0 0 6pt 0;
+    }
+
+    .oos-columns p {
+      margin: 0 0 8pt 0;
+    }
+
+    @media print {
+      .sheet {
+        border: none;
+        margin: 0;
+        padding: 0;
+        min-height: auto;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .screen-label {
+        display: none;
+      }
+
+      .notice {
+        padding-top: 28mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page 1: Print guide (do not use as OCR input) -->
+  <section class="sheet guide">
+    <h1>Drishti W02-A · Synthetic Practice Print Pack</h1>
+    <p><strong>Development and practice only.</strong> Do not reuse any of <code>P01</code>–<code>P10</code> inside the 20 unseen held-out evaluation notices (<code>H01</code>–<code>H20</code>, authored in W13-A). All text below is pure synthetic campus-style English with zero personal data or third-party flyers.</p>
+
+    <h2>How to print</h2>
+    <ul>
+      <li>Print <strong>pages 2–13</strong> single-sided on plain matte white A4 paper in black-and-white (high contrast, 100% scale, no browser headers/footers).</li>
+      <li>Do <strong>not</strong> print this page (page 1) as a test sheet.</li>
+      <li>Screen-only ID labels (e.g., <code>P01</code>) are automatically hidden in print. Write the sheet ID lightly in pencil on the <strong>back</strong> of each printed page immediately after printing so the front remains pure notice text.</li>
+      <li>Add two physical sheets by hand: <code>NEG-BLANK-01</code> (one completely blank white A4 sheet) and <code>OOS-HAND-01</code> (two short handwritten sentences on lined paper, no personal information).</li>
+      <li>Record actual printing cost (team estimate ₹0–200) inside <code>progress.md</code> once printed.</li>
+    </ul>
+
+    <h2>Page-to-ID order</h2>
+    <table>
+      <thead>
+        <tr><th>PDF / Print page</th><th>Write on back</th><th>Group</th><th>Topic</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>2</td><td>P01</td><td>Practice (Dev/W08)</td><td>Library evening hours</td></tr>
+        <tr><td>3</td><td>P02</td><td>Practice (Dev/W08)</td><td>Seminar room change</td></tr>
+        <tr><td>4</td><td>P03</td><td>Practice (Dev/W08)</td><td>Lab notebook check</td></tr>
+        <tr><td>5</td><td>P04</td><td>Practice (Dev/W08)</td><td>Printing desk maintenance</td></tr>
+        <tr><td>6</td><td>P05</td><td>Practice (Dev/W08)</td><td>Shuttle timing update</td></tr>
+        <tr><td>7</td><td>P06</td><td>Practice (Dev/W08)</td><td>Project draft submission</td></tr>
+        <tr><td>8</td><td>P07</td><td>Practice (Dev/W08)</td><td>Water cooler cleaning</td></tr>
+        <tr><td>9</td><td>P08</td><td>Practice (Dev/W08)</td><td>Quiet reading room rule</td></tr>
+        <tr><td>10</td><td>P09</td><td>Practice (Dev/W08)</td><td>Workshop seat confirmation</td></tr>
+        <tr><td>11</td><td>P10</td><td>Practice (Dev/W08)</td><td>Lost-and-found desk hours</td></tr>
+        <tr><td>12</td><td>OOS-TABLE-01</td><td>Out-of-scope</td><td>3-column synthetic class timetable</td></tr>
+        <tr><td>13</td><td>OOS-2COL-01</td><td>Out-of-scope</td><td>2-column synthetic campus flyer</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Practice notices P01-P10 (exact verbatim copy from docs/w01-a-materials.md) -->
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 2 · WRITE "P01" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Central Library Notice. The reading hall stays open until 7:30 PM from Monday to Friday. On Saturday the desk closes at 4:00 PM. Please return borrowed books before closing time.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 3 · WRITE "P02" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Seminar Update. Friday's guest lecture has moved from Room 201 to Room 304 in Block B. The session still begins at 11:00 AM. Doors open ten minutes before the talk.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 4 · WRITE "P03" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Electronics Lab Reminder. Bring your bound lab notebook for checking on Tuesday at 2:00 PM. Each entry must include the date and circuit title. Loose sheets will not be graded.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 5 · WRITE "P04" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Printing Desk Notice. The main print counter is closed today for routine servicing. Please use Counter 2 in the annex building until 5:00 PM. Standard page limits still apply.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 6 · WRITE "P05" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Campus Shuttle Timing. The afternoon bus from the main gate now departs at 4:15 PM instead of 4:00 PM. Morning pickup times stay the same. Please arrive five minutes early.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 7 · WRITE "P06" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Project Draft Notice. Semester 6 groups must submit one printed summary before Thursday noon. Name your file with the group code and week number. Late copies need faculty approval. Keep one spare copy.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 8 · WRITE "P07" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Maintenance Notice. The second-floor water cooler is shut off for scheduled cleaning tonight. Fresh drinking water will be ready by 11:00 AM tomorrow. Please use the ground-floor station meanwhile.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 9 · WRITE "P08" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Quiet Zone Reminder. The third-floor reading room is reserved for silent study all day. Please set phones to silent before entering. Take all voice calls outside in the hallway.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 10 · WRITE "P09" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Workshop Reminder. The afternoon accessibility workshop meets in Room 108 of the East Wing. Check-in starts at 1:45 PM with no extra fee. Bring a notebook if you wish to take notes.</p>
+  </section>
+
+  <section class="sheet notice">
+    <span class="screen-label">PRINT PAGE 11 · WRITE "P10" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p>Lost and Found Hours. Unclaimed desk items are held at the front office desk near Gate 1. Collection hours are 10:00 AM to 3:00 PM on weekdays. The desk is closed on Saturday and Sunday.</p>
+  </section>
+
+  <!-- Out-of-scope table sample -->
+  <section class="sheet">
+    <span class="screen-label">PRINT PAGE 12 · WRITE "OOS-TABLE-01" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p class="oos-title">Sample Class Timetable</p>
+    <table class="oos-table">
+      <thead>
+        <tr>
+          <th>Day</th>
+          <th>Time</th>
+          <th>Room</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Monday</td>
+          <td>10:00 AM</td>
+          <td>Room 204</td>
+        </tr>
+        <tr>
+          <td>Tuesday</td>
+          <td>11:30 AM</td>
+          <td>Lab 3</td>
+        </tr>
+        <tr>
+          <td>Wednesday</td>
+          <td>2:00 PM</td>
+          <td>Room 108</td>
+        </tr>
+        <tr>
+          <td>Thursday</td>
+          <td>3:30 PM</td>
+          <td>Seminar Hall</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Out-of-scope 2-column flyer sample -->
+  <section class="sheet">
+    <span class="screen-label">PRINT PAGE 13 · WRITE "OOS-2COL-01" ON BACK (HIDDEN WHEN PRINTED)</span>
+    <p class="oos-title">Campus Club Open House</p>
+    <div class="oos-columns">
+      <div>
+        <h2>Morning Session</h2>
+        <p>Doors open at 9:30 AM in the North Courtyard. Meet club coordinators and view table displays.</p>
+        <p>Light refreshments will be available near Gate 2 until noon.</p>
+      </div>
+      <div>
+        <h2>Afternoon Session</h2>
+        <p>Short club talks run from 1:30 PM to 4:00 PM inside Room 302. Seating is open to all students.</p>
+        <p>Sign-up sheets stay at the front desk all afternoon.</p>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

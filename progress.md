@@ -1,15 +1,15 @@
 # Progress and session handoff
 
-**Current position** — documentation scaffold updated with Find recovery and proposed evaluation rules ([D12–D19](decisions.md#dated-resolution-entries)). Week 1 has not started. **0 of 8 product gates passed.** No code, build, setup verification, user research, spending records or device measurements have been supplied. The semester start date is unset.
+**Current position** — **G1 Passed (technical check), 1 of 8 product gates passed.** Owner B confirmed the Week 2 M0 shell worked on the Moto Edge 70 Fusion with airplane mode and TalkBack on, including eyes-off start and Stop in both modes. The optional early review was skipped and the access gap remains open. Week 2 closeout still needs A’s physical materials and status report and A+B’s joint Q1 sign-off before Week 3 camera work. The semester start date is unset.
 
 ## Next session
 
-| Ready task | Inputs | First action | Finish when |
+| Active task | Inputs | First action | Finish when |
 | --- | --- | --- | --- |
-| W01-A · A | [Proposal](proposal.md), [data rules](docs/data.md), [D12–D19](decisions.md#dated-resolution-entries), T08 | Draft seated Find and Read scripts with T08 completion criteria using desk/reach COCO items (no `chair`/`cell phone`) | Scripts, ten synthetic campus-style notice candidates, varied COCO object list and reviewer availability or access gap recorded |
-| W01-B · B | [Architecture](architecture.md), open items in Q1, T01 | Inspect Moto Edge 70 Fusion OS/TalkBack/voices and Android Studio/SDK path when authorized | Actual inventory, `appId`/`minSdk`, pending setup gaps, portrait-locked focus traversal and `en-IN` → `en-US`/`en` offline voice test documented |
+| W02-A · A | [W02-A checklist](docs/w02-a-checklist.md), [print pack](docs/w02-a-materials-pack.html), [W01-A materials](docs/w01-a-materials.md) | Print `P01`–`P10` + `OOS-*` sheets (pages 2–13), prepare `NEG-BLANK-01` and `OOS-HAND-01`, collect Dev/Val vs. Held-out desk items, record outreach/access gap and actual ₹ cost | Printed/collected status, outreach status (or access gap) and actual spend logged |
+| Joint · A+B | [W01 joint review](docs/w01-joint-review.md), [decisions](decisions.md) | Formally confirm Q1 defaults exercised by W02-B (`dev.drishti.app`, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`), `Stop`/`Back` UX, consent draft plan and ₹0–1,000 budget | Checkboxes confirmed and Q1 finalized in [decisions](decisions.md) before starting W03 camera work |
 
-These tasks can proceed independently. Joint review should confirm the task wording, `Stop` (`Selecting`/`Ready`) + `Back`/`Home` behavior and test environment before W02. No feature implementation has been performed.
+M0 Week 2 uses **simulated** fixed offline sentences only — no camera, detector, or OCR exists yet.
 
 ## Gate ledger
 
@@ -17,7 +17,7 @@ Use [workflow states](workflow.md) for tasks. For gates use Pending, Partial, Fa
 
 | Gate | MVP | Required evidence | Status | Latest evidence |
 | --- | --- | --- | --- | --- |
-| G1 | M0 | T01 phone, offline sentence, TalkBack order, Stop and review access | Pending | — |
+| G1 | M0 | T01 on the phone with airplane mode and TalkBack, including offline speech, Stop and an eyes-off run. Record reviewer access status | Passed (technical only) | [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
 | G2 | M1 | T02 two verified classes, permission recovery and frame cleanup | Pending | — |
 | G3 | M1 | T03 and T05 Find, all zones, disappearance, replay and cancellation | Pending | — |
 | G4 | M2 | T04 and T05 Read, novel and blank notices, both modes offline | Pending | — |
@@ -32,8 +32,8 @@ IDs are defined in [plan](plan.md). Each cell tracks that owner's task for the w
 
 | Week | A | B | Hours A / B | Team ₹ | Journal or evidence |
 | --- | --- | --- | --- | --- | --- |
-| 01 | Ready | Ready | — | — | — |
-| 02 | Planned | Planned | — | — | — |
+| 01 | Active | Active | — | — | [S04](#s04--week-1-environment-audit-and-ab-preparation) |
+| 02 | Active | Done | — | — | [S09](#s09--week-2-m0-shell-and-materials-pack), [S10](#s10--week-2-closeout-checklist-alignment), [S11](#s11--owner-airplane-mode-read-playback-check), [S12](#s12--owner-t01-pass-and-g1-closeout), [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
 | 03 | Planned | Planned | — | — | — |
 | 04 | Planned | Planned | — | — | — |
 | 05 | Planned | Planned | — | — | — |
@@ -139,3 +139,107 @@ Next action, required input and definition of done
 - **Changes** — Updated decisions, specs, architecture and release steps for Find. Aligned plan, protocol, cards, data rules, run template and tracker for evaluation.
 - **Checks** — Local macOS checkout at `91ce619` with pending edits. The initial link scan caught the pending T08 scoring anchor. Added the section and reran the scan and `git diff --check`. No unresolved relative links or whitespace errors remained. No app exists for TalkBack, camera, offline speech or timing tests.
 - **Handoff** — No confirmed blocker. Hours and costs unreported. W01-A prepares scripts with T08 criteria, candidate objects, ten practice notices and review availability or access gap. W01-B records setup inventory, gaps and the T01 focus and voice plan. No gate advanced.
+
+### S04 · Week 1 environment audit and A/B preparation
+
+- **Date / owner / reviewer** — 2026-12-24 · project owner with AI assistant (environment audit + Week 1 preparation docs; no Android project generated, no tools installed, no dotfiles edited, no external outreach performed).
+- **Task, MVP, gate, spec IDs and state** — `W01-A`, `W01-B`, joint pre-W02 prep; M0 / G1 preparation (`UI-1`, `UI-2`, `SYS-1`, `CAM-2`, `FIND-1`, `READ-1`, `READ-2`, `CTRL-1`, `DATA-1`, `SAFE-1`, `Q1`, `T01`, `T08`). `W01-A` Ready → Active (drafts ready; physical items, printing and outreach pending); `W01-B` Ready → Active (Mac CLI audited; phone inventory, offline voice check and shell env config pending). **0 of 8 gates passed.**
+- **Intended observable outcome** — verify the real Mac development environment, protect Git from local/private artifacts, and prepare actionable, privacy-safe Week 1 deliverables for both A and B plus a joint pre-W02 sign-off checklist without fabricating human approval or device observations.
+- **Changed files and reason** —
+  - Created [.gitignore](.gitignore) (Gradle/Android outputs, `local.properties`, keystores, IDE files, `.DS_Store`, logs, `eval_logs/`, `shadow_logs/`, `raw_data/`, `private/`, `consent_signed/`, `field_recordings/`).
+  - Created [docs/setup.md](docs/setup.md) (verified Mac CLI toolchain paths/versions, remaining shell env and optional Android Studio steps, read-only Moto Edge 70 Fusion ADB inspection commands).
+  - Created [docs/w01-a-materials.md](docs/w01-a-materials.md) (T08 seated Find/Read/Stop/blank-recovery scripts, anonymous observation schema, desk/reach COCO candidate shortlist with split columns, 10 synthetic campus-style practice notices `P01`–`P10` with verified NFC counts and questions, separate out-of-scope samples table, `Not contacted` reviewer tracker, and DRAFT consent sheet).
+  - Created [docs/w01-b-inventory.md](docs/w01-b-inventory.md) (Mac summary, blank pending Moto Edge 70 Fusion inventory table, proposed Q1 values including `dev.drishti.app`, `minSdk = 28`, `compileSdk`/`targetSdk = 36` and 16 KB page-size note, full portrait-locked TalkBack focus traversal sketch, and `en-IN` → `en-US` → `en` offline voice selection/T01 test plan).
+  - Created [docs/w01-joint-review.md](docs/w01-joint-review.md) (unchecked joint sign-off checklist before W02).
+  - Updated [progress.md](progress.md) (this handoff, next-session table and Week 01 row).
+- **Checks run and environment** — local read-only audit on macOS 27.0.1 (`arm64`, Apple M4, 16 GiB RAM, 145 GiB free) at revision `f0558ac`: confirmed `openjdk@17` (`17.0.21.1+0`), `android-commandlinetools`, `android` CLI (`1.1.17205650`), `adb` (`37.0.3-16887417`), `platforms;android-36`, `build-tools;36.0.0`, 8 accepted SDK licenses, `git` (`2.56.1`), `python3` (`3.9.6`), `brew` (`7.0.22`), and cached Gradle `9.1.0` / AGP `9.0.1` / Kotlin `2.2.10` & `2.3.20` / Compose BOM `2026.03.01`. Ran `adb devices -l` (0 devices attached), `git check-ignore` checks on 7 sample private/build paths (all ignored), Python verification of `P01`–`P10` sentence and Unicode NFC code-point counts (caught and corrected initial estimate mismatches), and full relative Markdown link/anchor verification (results rechecked after final edits). Web lookup confirmed candidate dependency notes (`tasks-vision` `minSdk >= 28` and 16 KB alignment starting in `0.10.26` / `1.x`, bundled `com.google.mlkit:text-recognition:16.0.1`, CameraX `1.6.x` stable).
+- **Evidence links, counts and failures** — `P01`–`P10` exact NFC counts and sentence counts re-verified in Python; initial draft table estimates disagreed with script counts on 10 rows (fixed immediately). No device or runtime failures observed because no app or device run exists yet.
+- **Skipped checks and reason** — shell dotfile edits (`~/.zprofile`/`~/.zshrc`) and Android Studio install skipped pending user preference; Moto Edge 70 Fusion ADB inventory, Camera2 check, `PAGE_SIZE`, TalkBack traversal and offline voice test skipped because no Android phone was connected; Gradle build/tests skipped because W02-B app creation awaits W01 joint sign-off; reviewer/volunteer outreach skipped (human-owned work).
+- **Decisions or assumptions changed** — none finalized in [decisions.md](decisions.md); concrete Q1 **proposals** (`dev.drishti.app`, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, headless CLI vs. Android Studio, 16 KB page-size alignment check) recorded in [docs/w01-b-inventory.md](docs/w01-b-inventory.md) for joint review.
+- **Blocker ID, impact, owner and retest condition** — no confirmed blocker. Open prerequisites before W02-B/G1: shell env export (`JAVA_HOME`/`ANDROID_HOME`), Moto Edge 70 Fusion connection & offline voice check (B), reviewer outreach decision (A), and joint Q1 sign-off (A+B).
+- **Hours and weekly expense update** — unreported (`—`).
+- **Next action, required input and definition of done** — (1) user confirms whether to configure `~/.zprofile` with `JAVA_HOME`/`ANDROID_HOME` and whether to install Android Studio; (2) B connects Moto Edge 70 Fusion and runs ADB commands in [docs/setup.md](docs/setup.md); (3) A reviews scripts/consent draft, prints `P01`–`P10`/collects desk items and records outreach or access gap; (4) A+B sign off [docs/w01-joint-review.md](docs/w01-joint-review.md) to unlock W02-B.
+
+### S05 · Week 1 evidence check
+
+- **Date and scope** — 2026-12-24. W01-A and W01-B remain Active, M0/G1 pending. Checked T08, CTRL-1, SYS-1 and Q1 against the plan. No human sign-off recorded.
+- **Changes and evidence** — Only this handoff changed during review. On macOS at `f0558ac` with pending edits, Python verified 10/10 NFC and sentence counts and 211 local links and fragments. Git whitespace checks covered tracked and new files. Seven sample private/build paths passed `git check-ignore`. Confirmed JDK 17, API 36 android.jar and cached Gradle 9.1.0 executable. No repository wrapper or Android project exists.
+- **Findings** — T08 requires active speech for Stop and a successful retry for blank recovery. The draft allows heartbeat alone and an attempted retry. P09 asks for an unnamed building. Clarify the W02 simulated route and wrapper bootstrap. No design changes, hours or expenses recorded.
+- **Next** — A resolves scoring and reviewer availability or records an access gap. B records actual phone, TalkBack and offline voice inventory. A+B confirm Q1 and joint checklist. Phone tests and build were outside this document review. No gate advanced.
+
+### S06 · Connected phone inventory and Week 1 corrections
+
+- **Date and scope** — 2026-12-24. W01-A and W01-B remain Active, M0/G1 pending. Reviewed T01, T05, T08 and Q1. No team sign-off, actual hours or expenses supplied.
+- **Observed** — On macOS at `f0558ac` with local edits, ADB read Android 17/API 37, a 4,096-byte page size, TalkBack 17.2, Google TTS engine registration and rear camera metadata. The sandbox initially blocked the ADB server socket. A read-only retry with escalated permissions succeeded. An initial camera filter missed the metadata values. The refined filter read both rear HAL entries.
+- **Changes** — Recorded the observed phone details in the inventory, setup guide, joint checklist and Q1. Updated W01-A for speech interruption, full blank-page recovery, the P09 question and separate Find and Read walkthroughs. Documented Gradle wrapper bootstrapping for W02-B and kept the SDK proposal pending joint confirmation.
+- **Checks and outstanding evidence** — The link scan found an outdated setup anchor after the heading changed. Corrected it and reran the scan. All ten notice counts and the whitespace checks passed. Voice packs and audible offline playback were unverified because the read-only ADB inventory identified the engine only. No APK or product test run exists. B previews the installed English voice offline and A+B record the remaining Week 1 decisions. No gate advanced.
+
+
+### S07 · Owner-reported speech preview
+
+- **Date and scope** — 2026-12-24. W01-B and SYS-1 preparation. Week 1 remains Active and G1 is pending.
+- **Evidence** — The project owner reported audible playback from the Android Text-to-speech Settings preview. The screenshot shows Google as the preferred engine, system language selection and a 5G+ indicator. The exact voice locale and connectivity during playback were unconfirmed.
+- **Changes and verification** — Updated the inventory, joint checklist and this handoff. Checked relative Markdown links and whitespace on macOS at `f0558ac` with local edits. No app run or gate result recorded. Hours and costs unreported.
+- **Next** — Confirm whether the successful preview was in airplane mode with Wi-Fi off. Repeat the preview under those conditions if needed. Check selected offline voice, focus traversal and Stop in W02 T01.
+
+
+### S08 · Airplane-mode speech preview confirmed
+
+- **Date and scope** — 2026-12-24. W01-B and SYS-1 preparation. W01 remains Active and G1 is pending.
+- **Evidence** — The project owner confirmed the Android Settings speech preview played while airplane mode was on. The screenshot was taken after airplane mode was turned off. The Settings language was set to use the system language. Exact voice locale was not recorded.
+- **Changes and checks** — Updated the inventory, joint checklist and handoff. Checked whitespace and relative Markdown links. No app test or gate result. Hours and expenses unreported.
+- **Next** — Complete joint Q1 confirmation. Record the voice selected by the app and verify offline app speech, TalkBack traversal and Stop during W02-B/T01.
+
+### S09 · Week 2 M0 shell and materials pack
+
+- **Date / owner / reviewer** — 2026-12-24 · project owner with AI assistant (implemented W02-A digital packet + W02-B Android M0 shell; human A+B sign-off, printing, outreach, and physical TalkBack listening remain open).
+- **Task, MVP, gate, spec IDs and state** — `W02-A` (Planned → Active), `W02-B` (Planned → Verify), `G1` (Pending → Partial), `UI-1`, `UI-2`, `SYS-1`, `CTRL-1`, `DATA-1`, `T01`. **0 of 8 product gates passed.**
+- **Intended observable outcome** — deliver ready-to-print synthetic `P01`–`P10` / out-of-scope practice materials and an optional T01 review packet (W02-A), plus a single-module Jetpack Compose accessible shell using local offline English speech (`en-IN` → `en-US` → `en`), transient audio focus + `250 ms` quiet delay, generation-tagged cancellation, `Stop` → `Selecting`/`Ready`, and `Back to Home` → `Idle` (W02-B).
+- **Changed files and reason** —
+  - Created [docs/w02-a-materials-pack.html](docs/w02-a-materials-pack.html) (printable A4 pack: operator guide page 1, `P01`–`P10` single-column pages 2–11 verified verbatim against W01-A, `OOS-TABLE-01` page 12, `OOS-2COL-01` page 13), [docs/w02-a-checklist.md](docs/w02-a-checklist.md), and [evaluation/runs/t01-w02-pending.md](evaluation/runs/t01-w02-pending.md).
+  - Bootstrapped Gradle `9.1.0` wrapper & project files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `gradlew`, `gradlew.bat`, `gradle/wrapper/*`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, icons/strings/theme; gitignored `local.properties`).
+  - Added pure Kotlin `VoicePolicy`, `SpeechCoordinator`, `SessionState`, `SessionCoordinator`, Android adapter `AndroidSpeechBridge`, Compose UI (`DrishtiTheme`, `DrishtiApp`, `MainActivity`), and 3 deterministic JVM test suites (`VoicePolicyTest`, `SpeechCoordinatorTest`, `SessionCoordinatorTest`).
+  - Updated [README.md](README.md), [app/README.md](app/README.md), [docs/w01-b-inventory.md](docs/w01-b-inventory.md), [decisions.md](decisions.md), and [progress.md](progress.md).
+- **Checks run and environment** — macOS 27.0.1 (`arm64`), JDK 17 (`17.0.21.1+0`), Android SDK API 36, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, Compose BOM `2026.03.01`, base commit `f0558ac` with pending W01/W02 edits:
+  - Python notice parity check: `10/10` exact match between `docs/w01-a-materials.md` and `docs/w02-a-materials-pack.html`.
+  - Gradle wrapper generated offline cleanly (`./gradlew`).
+  - Initial `./gradlew testDebugUnitTest assembleDebug --offline --no-daemon` failed on uncached transitive `androidx.navigationevent:navigationevent-android:1.0.0`. Re-ran without `--offline`: `BUILD SUCCESSFUL in 39s` (`20/20` unit tests passed; 1 `lateinit` warning in `SessionCoordinatorTest.kt`). Fixed warning and re-ran `./gradlew testDebugUnitTest --offline --no-daemon`: `BUILD SUCCESSFUL in 6s`, `20/20` passed, 0 compiler warnings.
+  - Merged manifest check: only `dev.drishti.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (zero `INTERNET`, `CAMERA`, `RECORD_AUDIO`), `android:allowBackup="false"`, `android:screenOrientation="portrait"`, `<action android:name="android.intent.action.TTS_SERVICE" />`.
+  - Connected Moto Edge 70 Fusion (Android 17 / API 37, `airplane_mode_on = 0`): streamed install succeeded; cold launch `Status: ok`, `TotalTime: 1127 ms`, zero `AndroidRuntime:E` crashes; `DrishtiSpeech` logged `Selected offline voice locale=en-IN engine=com.google.android.tts`. Silent `uiautomator` dumps verified `Home`, `Find SELECTING`, `Read READY`, and return to `Home` with expected labels and large touch targets.
+- **Evidence links, counts and failures** — [T01-W02-01](evaluation/runs/t01-w02-pending.md): 20/20 JVM tests passed (0 failures, 0 errors, 0 skipped); debug APK 29 MB; 1/1 cold launch; 3/3 silent screens inspected. Historical first `--offline` Gradle failure preserved above. `stripDebugDebugSymbols` warned on `libandroidx.graphics.path.so` (debug packaging only).
+- **Skipped checks and reason** — audible TTS playback, TalkBack swipe order/overlap feel, immediate audible `Stop`, airplane-mode cold launch, and non-visual eyes-off run require human owner B on the phone (and connectivity was left unchanged at `airplane_mode_on = 0`). Physical printing, desk-item collection, volunteer outreach, consent review, and actual spending remain human-owned.
+- **Decisions or assumptions changed** — W02-B exercised proposed Q1 values (`dev.drishti.app`, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, Compose) without marking human checkboxes approved in [docs/w01-joint-review.md](docs/w01-joint-review.md). No unverified COCO item buttons exposed in M0 (`FIND-1`).
+- **Blocker ID, impact, owner and retest condition** — none confirmed. Note: optional accessibility reviewer remains `Not contacted` (access gap open).
+- **Hours and weekly expense update** — unreported (`—`).
+- **Next action, required input and definition of done** — owner B runs the 10-step checklist in [T01-W02-01](evaluation/runs/t01-w02-pending.md) in airplane mode with TalkBack ON and logs findings; owner A prints [w02-a-materials-pack.html](docs/w02-a-materials-pack.html) pages 2–13, collects desk items, and logs outreach/spend status; A+B complete [docs/w01-joint-review.md](docs/w01-joint-review.md) and finalize Q1 before W03 camera work.
+
+### S10 · Week 2 closeout checklist alignment
+
+- **Date / owner / reviewer** — 2026-12-24 · documentation pass by AI assistant. A and B own the remaining checks and approvals.
+- **Task, MVP, gate, spec IDs and state** — `W02-A` Active, `W02-B` Verify, `G1` Partial (`M0`, `T01`, `UI-1`, `UI-2`, `SYS-1`, `CTRL-1`).
+- **Intended observable outcome and changed files** — [T01-W02-01](evaluation/runs/t01-w02-pending.md) now explicitly covers the eyes-off repeat, background silence and observed speech overlap. [Joint review](docs/w01-joint-review.md) links the Q1 build evidence and lists the pending budget approval. The tracker reflects D19's optional early review and the need to record reviewer access status.
+- **Checks run and environment** — macOS 27.0.1 (`arm64`). Reviewed local Markdown links, T01 and D19 alignment, and whitespace with `git diff --check`.
+- **Evidence, failures and skipped checks** — Documentation only. Previous build and smoke-test evidence remains in [T01-W02-01](evaluation/runs/t01-w02-pending.md). No new runtime tests, physical observations or approvals. Actual hours and costs remain unreported.
+- **Next action and finish condition** — B records the full airplane-mode TalkBack run. A records the physical materials, access status and expense. A+B complete joint review and finalize Q1 before starting Week 3 camera work.
+
+### S11 · Owner airplane-mode Read playback check
+
+- **Date / owner / reviewer** — 2026-12-24 · owner B (reported in chat; docs updated by AI assistant).
+- **Task, MVP, gate, spec IDs and state** — `W02-B` / `G1` (`Partial`, unchanged), `T01`, `SYS-1`, `UI-1`, `UI-2`. **0 of 8 product gates passed.**
+- **Intended observable outcome** — record physical airplane-mode TalkBack and simulated Read speech observations accurately without overclaiming unverified `T01` criteria.
+- **Changed files and reason** — updated [T01-W02-01](evaluation/runs/t01-w02-pending.md) and [progress.md](progress.md) with owner B's reported test results.
+- **Observed evidence** — owner tested the installed M0 APK on Moto Edge 70 Fusion with **airplane mode ON** and TalkBack active; reported TalkBack seemed to work fine and that clicking **Play simulated sentence** (`Read text`) spoke back audibly (camera absence noted as expected until Week 3).
+- **Skipped / still unverified** — `Find` simulated speech (`Start simulated item check`), immediate mid-speech `Stop` landing in `Selecting`/`Ready` with replay cleared, `Repeat` after completion, cold launch from Recents in airplane mode, backgrounding/lock-screen silence, exact swipe-order and speech-overlap notes, and eyes-off run. Optional `early_w02` reviewer remains `Not contacted`.
+- **Checks run and environment** — documentation update only; `git diff --check` and link anchor check passed. No code or build changes.
+- **Decisions or assumptions changed** — none.
+- **Blocker ID, impact, owner and retest condition** — none confirmed.
+- **Hours and weekly expense update** — unreported (`—`).
+- **Next action, required input and definition of done** — owner B confirms the remaining `T01` checks above (especially `Find` playback, `Stop` interruption in both modes, `Repeat`, background silence, and eyes-off pass) so **G1** can be evaluated for `Passed`. Owner A records physical materials/outreach/expenses, and A+B confirm [docs/w01-joint-review.md](docs/w01-joint-review.md) before Week 3 camera work.
+
+### S12 · Owner T01 pass and G1 closeout
+
+- **Date / owner / reviewer** — 2026-12-24 · owner B ran the phone checks and reported the outcome in chat. AI assistant updated the documentation.
+- **Task, MVP, gate, spec IDs and state** — `W02-B` Verify → Done, `M0`, `G1` Partial → Passed (technical only), `T01`, `UI-1`, `UI-2`, `SYS-1`, `CTRL-1`.
+- **Intended outcome and evidence** — Owner B confirmed all five follow-up checks worked on the installed build with airplane mode and TalkBack on. The checks covered cold launch and Home swipe order, simulated Find speech and immediate Stop, simulated Read speech with Repeat and immediate Stop, background silence and eyes-off start and Stop in both modes. No failures were reported. Updated [T01-W02-01](evaluation/runs/t01-w02-pending.md) and this tracker.
+- **Checks run and limitations** — Reviewed run note and gate status, checked local links and ran `git diff --check` on macOS. The owner’s report is qualitative. The quiet delay was configured, with no new timing measurement. The optional reviewer was not contacted. The run is internal technical evidence. No new automated or device tests were run by the assistant. Actual hours and expenses remain unreported.
+- **Next action and finish condition** — A records physical materials, reviewer access status and expenses. A+B complete the [joint review](docs/w01-joint-review.md) and finalize Q1 in [decisions](decisions.md) before Week 3 camera work.

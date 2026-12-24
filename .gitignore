@@ -1,0 +1,45 @@
+# Gradle / Android build artifacts
+.gradle/
+build/
+app/build/
+*/build/
+out/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local machine configuration & signing material
+local.properties
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# IDE / editor files
+.idea/
+*.iml
+.vscode/
+.kotlin/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Python / scripts cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# Private captures, raw logs, shadow traces & signed consents (see docs/data.md)
+# Never commit camera frames, recognised text, raw transcripts, audio or personal data.
+*.log
+eval_logs/
+shadow_logs/
+raw_data/
+private/
+consent_signed/
+field_recordings/
+*.hprof

@@ -2,7 +2,7 @@
 
 An offline Android prototype for finding a familiar object in the camera image and reading a short printed notice aloud. The intended first demonstration runs on a Moto Edge 70 Fusion in airplane mode.
 
-**Current state — documentation only.** No Android project, dependencies, models, datasets, APK or measured results exist here. There is nothing to build yet. The original [semester brief](Drishti.md) is preserved.
+**Current state — M0 Week 2 accessible shell built (simulated speech only).** Gradle 9.1.0 project, Compose UI shell, offline English voice selection, session/speech coordinators, and 20 deterministic unit tests exist under `app/` (`./gradlew testDebugUnitTest assembleDebug`). Camera, object detector, OCR, models, and measured evaluation results do not exist yet. G1 awaits human airplane-mode TalkBack verification on the Moto Edge 70 Fusion. The original [semester brief](Drishti.md) is preserved.
 
 ## Where to start
 
