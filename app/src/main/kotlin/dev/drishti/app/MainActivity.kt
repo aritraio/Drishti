@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.drishti.app.camera.RearCameraController
 import dev.drishti.app.session.CameraPermissionPort
+import dev.drishti.app.session.DetectorPort
 import dev.drishti.app.session.Screen
 import dev.drishti.app.session.SessionCoordinator
 import dev.drishti.app.session.SpeechPort
@@ -59,7 +60,9 @@ class MainActivity : ComponentActivity() {
         cameraController = RearCameraController(
             context = this,
             lifecycleOwner = this,
-            onFrameHealth = { snapshot -> sessionCoordinator.onFrameHealth(snapshot) },
+            onDetectorReady = { modelName -> sessionCoordinator.onDetectorReady(modelName) },
+            onDetectorError = { message -> sessionCoordinator.onDetectorError(message) },
+            onFindDiagnostic = { snapshot -> sessionCoordinator.onFindDiagnostic(snapshot) },
             onCameraError = { cameraSessionId, message ->
                 sessionCoordinator.onCameraError(cameraSessionId, message)
             },
@@ -97,8 +100,12 @@ class MainActivity : ComponentActivity() {
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 }
             },
+            detector = object : DetectorPort {
+                override fun retryDetectorInit() = cameraController.warmupDetector()
+            },
         )
         speechCoordinator.initialize()
+        cameraController.warmupDetector()
 
         setContent {
             val state by sessionCoordinator.state.collectAsStateWithLifecycle()
@@ -118,11 +125,13 @@ class MainActivity : ComponentActivity() {
                     surfaceRequest = surfaceRequest,
                     onEnterFind = sessionCoordinator::enterFind,
                     onEnterRead = sessionCoordinator::enterRead,
-                    onStartFindPreviewCheck = sessionCoordinator::startFindPreviewCheck,
+                    onStartFindDetectorCheck = sessionCoordinator::startFindDetectorCheck,
+                    onAnnounceCurrentMatch = sessionCoordinator::announceCurrentMatch,
                     onStartSimulatedRead = sessionCoordinator::startSimulatedRead,
                     onRetryCameraPermission = sessionCoordinator::retryCameraPermission,
                     onOpenAppSettings = ::openAppSettings,
                     onRetryCameraBind = sessionCoordinator::retryCameraBind,
+                    onRetryDetectorInit = sessionCoordinator::retryDetectorInit,
                     onRepeat = sessionCoordinator::repeat,
                     onStop = sessionCoordinator::stop,
                     onBackToHome = sessionCoordinator::backToHome,

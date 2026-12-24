@@ -1,6 +1,8 @@
 package dev.drishti.app.camera
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -18,6 +20,11 @@ import androidx.camera.core.ViewPort
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import dev.drishti.app.find.BoxCoordinateSpace
+import dev.drishti.app.find.DeskItemCatalog
+import dev.drishti.app.find.DetectionFilter
+import dev.drishti.app.find.FindDiagnosticSnapshot
+import dev.drishti.app.find.MediaPipeObjectDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,14 +45,17 @@ enum class CameraBindMode {
  *   during wrist tilts toward a desk.
  * - Uses `ViewPort` (`3:4`, `FILL_CENTER`) matching the viewfinder aspect ratio so `cropRect`
  *   matches the visible crop.
- * - Drops stale frames (`STRATEGY_KEEP_ONLY_LATEST`) and closes every `ImageProxy` exactly once
- *   inside `finally`.
- * - Never logs pixels, buffers, or recognised text.
+ * - Drops stale frames (`STRATEGY_KEEP_ONLY_LATEST`), runs `DarkFrameGuard` first, runs
+ *   bundled EfficientDet-Lite0 (`int8`) synchronously on the single analysis thread only for
+ *   usable frames, and closes every `ImageProxy` exactly once inside `finally`.
+ * - Never logs pixels, buffers, excluded class labels, or recognised text.
  */
 class RearCameraController(
     context: Context,
     private val lifecycleOwner: LifecycleOwner,
-    private val onFrameHealth: (FrameHealthSnapshot) -> Unit,
+    private val onDetectorReady: (modelName: String) -> Unit,
+    private val onDetectorError: (message: String) -> Unit,
+    private val onFindDiagnostic: (FindDiagnosticSnapshot) -> Unit,
     private val onCameraError: (generation: Long, message: String) -> Unit,
 ) {
     private val appContext = context.applicationContext
@@ -54,6 +64,9 @@ class RearCameraController(
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "DrishtiCamAnalysis").apply { isDaemon = true }
     }
+
+    // Accessed strictly on `analysisExecutor` so native detector memory is never freed mid-detect().
+    private val detector = MediaPipeObjectDetector(appContext)
 
     private val mutableSurfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     val surfaceRequest: StateFlow<SurfaceRequest?> = mutableSurfaceRequest.asStateFlow()
@@ -80,11 +93,32 @@ class RearCameraController(
     @Volatile
     private var currentAnalysisRotation: Int = Surface.ROTATION_0
 
+    @Volatile
+    private var released = false
+
     private var cameraProvider: ProcessCameraProvider? = null
     private var activePreview: Preview? = null
     private var activeAnalysis: ImageAnalysis? = null
     private var orientationListener: OrientationEventListener? = null
-    private var released = false
+
+    /**
+     * Loads the local object detector off the UI thread (safe to call on startup or Retry).
+     */
+    fun warmupDetector() {
+        if (released) return
+        analysisExecutor.execute {
+            if (released) return@execute
+            val error = detector.initialize()
+            mainHandler.post {
+                if (released) return@post
+                if (error == null) {
+                    onDetectorReady(DeskItemCatalog.MODEL_DISPLAY_NAME)
+                } else {
+                    onDetectorError(error)
+                }
+            }
+        }
+    }
 
     fun applyBinding(mode: CameraBindMode, generation: Long) {
         if (released) return
@@ -153,7 +187,12 @@ class RearCameraController(
     fun release() {
         released = true
         unbind()
-        analysisExecutor.shutdownNow()
+        try {
+            analysisExecutor.execute { detector.close() }
+        } catch (_: Exception) {
+            // Executor may already be shutting down.
+        }
+        analysisExecutor.shutdown()
         mainHandler.removeCallbacksAndMessages(null)
     }
 
@@ -231,7 +270,7 @@ class RearCameraController(
     }
 
     private fun processFrame(imageProxy: ImageProxy, boundGeneration: Long) {
-        receivedCount.incrementAndGet()
+        val received = receivedCount.incrementAndGet()
         try {
             if (released || activeMode != CameraBindMode.PREVIEW_AND_ANALYSIS || activeGeneration != boundGeneration) {
                 return
@@ -274,6 +313,80 @@ class RearCameraController(
                 }
             }
 
+            var inferenceMs = 0L
+            var filteredDetections = DetectionFilter.filter(
+                rawDetections = emptyList(),
+                geometry = geometry,
+                frameHealth = healthResult.status,
+            )
+
+            if (healthResult.status == FrameHealthStatus.USABLE) {
+                if (!detector.isReady) {
+                    val initError = detector.initialize()
+                    if (initError != null) {
+                        mainHandler.post {
+                            if (!released) onDetectorError(initError)
+                        }
+                        return
+                    } else {
+                        mainHandler.post {
+                            if (!released) onDetectorReady(DeskItemCatalog.MODEL_DISPLAY_NAME)
+                        }
+                    }
+                }
+
+                // Abort before bitmap conversion if Stop/Back fired during health check.
+                if (released || activeMode != CameraBindMode.PREVIEW_AND_ANALYSIS || activeGeneration != boundGeneration) {
+                    return
+                }
+
+                val clampedRawCrop = rawCrop.clampTo(FrameSize(rawWidth, rawHeight))
+                if (clampedRawCrop.isValid) {
+                    val rawBitmap = imageProxy.toBitmap()
+                    var uprightCropBitmap: Bitmap? = null
+                    try {
+                        val matrix = Matrix().apply {
+                            if (rotation != 0) postRotate(rotation.toFloat())
+                        }
+                        uprightCropBitmap = Bitmap.createBitmap(
+                            rawBitmap,
+                            clampedRawCrop.left,
+                            clampedRawCrop.top,
+                            clampedRawCrop.width,
+                            clampedRawCrop.height,
+                            matrix,
+                            true,
+                        )
+                        val output = detector.detect(uprightCropBitmap)
+                        inferenceMs = output.inferenceMs
+                        val cropGeometry = FrameGeometry(
+                            rawBufferSize = FrameSize(uprightCropBitmap.width, uprightCropBitmap.height),
+                            rawCropRect = IntRect(0, 0, uprightCropBitmap.width, uprightCropBitmap.height),
+                            rotationDegrees = 0,
+                        )
+                        // Model already ran on the upright visible crop, so box coords match cropGeometry directly.
+                        val uprightRawDetections = output.rawDetections.map {
+                            it.copy(coordinateSpace = BoxCoordinateSpace.UPRIGHT_FULL_FRAME)
+                        }
+                        filteredDetections = DetectionFilter.filter(
+                            rawDetections = uprightRawDetections,
+                            geometry = cropGeometry,
+                            frameHealth = FrameHealthStatus.USABLE,
+                            scoreThreshold = detector.scoreThreshold,
+                        )
+                    } finally {
+                        if (uprightCropBitmap != null && uprightCropBitmap !== rawBitmap) {
+                            uprightCropBitmap.recycle()
+                        }
+                        rawBitmap.recycle()
+                    }
+                }
+            }
+
+            if (released || activeMode != CameraBindMode.PREVIEW_AND_ANALYSIS || activeGeneration != boundGeneration) {
+                return
+            }
+
             val analyzed = analyzedCount.incrementAndGet()
             val nowMs = SystemClock.elapsedRealtime()
             val shouldPublish = healthResult.status != lastHealth ||
@@ -284,9 +397,15 @@ class RearCameraController(
                 lastHealth = healthResult.status
                 lastRotation = rotation
                 lastReportedMs = nowMs
-                val snapshot = FrameHealthSnapshot(
-                    generation = boundGeneration,
+                val snapshot = FindDiagnosticSnapshot(
+                    cameraSessionId = boundGeneration,
                     timestampNs = imageProxy.imageInfo.timestamp,
+                    modelName = DeskItemCatalog.MODEL_DISPLAY_NAME,
+                    scoreThreshold = detector.scoreThreshold,
+                    health = healthResult.status,
+                    detections = filteredDetections.detections,
+                    ignoredCount = filteredDetections.ignoredCount,
+                    inferenceMs = inferenceMs,
                     uprightWidth = geometry.uprightBufferSize.width,
                     uprightHeight = geometry.uprightBufferSize.height,
                     rotationDegrees = rotation,
@@ -294,18 +413,18 @@ class RearCameraController(
                     cropTop = geometry.uprightCropRect.top,
                     cropRight = geometry.uprightCropRect.right,
                     cropBottom = geometry.uprightCropRect.bottom,
-                    health = healthResult.status,
+                    framesReceived = received,
                     framesAnalyzed = analyzed,
                     framesReleased = releasedCount.get() + 1L, // Includes this frame closed in finally.
                 )
                 mainHandler.post {
                     if (!released && activeGeneration == boundGeneration && activeMode == CameraBindMode.PREVIEW_AND_ANALYSIS) {
-                        onFrameHealth(snapshot)
+                        onFindDiagnostic(snapshot)
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Frame check failed: ${e.javaClass.simpleName}")
+            Log.w(TAG, "Frame processing failed: ${e.javaClass.simpleName}")
         } finally {
             imageProxy.close()
             releasedCount.incrementAndGet()
@@ -342,6 +461,6 @@ class RearCameraController(
 
     companion object {
         private const val TAG = "DrishtiCamera"
-        private const val REPORT_INTERVAL_MS = 250L
+        private const val REPORT_INTERVAL_MS = 350L
     }
 }

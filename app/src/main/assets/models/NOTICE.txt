@@ -1,0 +1,24 @@
+Third-party model asset notice for Drishti
+
+Asset: efficientdet_lite0_int8.tflite
+Source: https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite
+Version: EfficientDet-Lite0 (int8), MediaPipe Object Detector v1 (GCS last-modified 2023-04-27)
+Exact size: 4,602,795 bytes
+MD5: cebf64af6c35e5abd734494685064842
+SHA-256: 0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb
+Embedded labels.txt SHA-256: f8803ef7900160c629d570848dfda4175e21667bf7b71f73f8ece4938c9f2bf2
+
+License:
+Distributed by Google under the Apache License, Version 2.0.
+A copy of the license can be obtained at:
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Training dataset note:
+Pre-trained on the COCO 2017 dataset. No COCO dataset images are bundled or
+redistributed in this repository or APK.
+
+Modifications:
+None. Bundled verbatim as downloaded from Google MediaPipe model storage.
+Runtime filtering in Drishti restricts surfaced classes to verified seated
+desk/reach COCO candidates and excludes `chair`, `cell phone`, and all other
+labels.

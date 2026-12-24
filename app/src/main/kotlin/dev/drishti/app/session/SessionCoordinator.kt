@@ -1,9 +1,12 @@
 package dev.drishti.app.session
 
+import dev.drishti.app.camera.CameraBindMode
 import dev.drishti.app.camera.CameraPermissionAction
 import dev.drishti.app.camera.CameraPermissionPolicy
 import dev.drishti.app.camera.CameraPermissionStatus
-import dev.drishti.app.camera.FrameHealthSnapshot
+import dev.drishti.app.find.DeskItemCatalog
+import dev.drishti.app.find.DetectorAvailability
+import dev.drishti.app.find.FindDiagnosticSnapshot
 import dev.drishti.app.speech.SpeechEvent
 import dev.drishti.app.speech.SpeechFailure
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,21 +29,31 @@ interface CameraPermissionPort {
     fun launchSystemPrompt()
 }
 
+/** Minimal detector lifecycle port for retry/recovery without Android dependencies. */
+interface DetectorPort {
+    fun retryDetectorInit()
+}
+
 /**
  * Single owner of mode, speech generation, camera session ID, permission state,
- * replay validity, and Stop / Back transitions (CTRL-1, CAM-1, CAM-2, D15, D18, SYS-1).
+ * detector availability, replay validity, and Stop / Back transitions
+ * (CTRL-1, CAM-1, CAM-2, D15, D18, SYS-1).
  *
  * Key invariants:
  * - Speech `generation` increments before cancelling speech so synchronous or delayed callbacks are ignored.
- * - `cameraSessionId` changes only on camera lifecycle/mode transitions (never on Repeat), preventing camera flicker.
+ * - `cameraSessionId` changes only on camera lifecycle/mode transitions (never on Repeat or Announce),
+ *   preventing camera flicker.
  * - Stop immediately silences app speech, clears replay, and stays in safe mode idle:
  *   `SELECTING` (Find, camera unbound) or `READY` (Read, preview retained for next capture).
  * - Back to Home and backgrounding clear volatile state, unbind camera, and return `IDLE`.
- * - Tasks stay disabled until an installed offline English voice is confirmed.
+ * - A detector load error disables only Find; Read remains available if the offline voice is ready.
  */
 class SessionCoordinator(
     private val speech: SpeechPort,
     private val cameraPermission: CameraPermissionPort,
+    private val detector: DetectorPort = object : DetectorPort {
+        override fun retryDetectorInit() {}
+    },
 ) {
     private val mutableState = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = mutableState.asStateFlow()
@@ -53,7 +66,8 @@ class SessionCoordinator(
 
     private fun enterCameraTask(task: TaskMode) {
         val current = mutableState.value
-        if (!current.tasksEnabled) return
+        val allowed = if (task == TaskMode.FIND) current.findEnabled else current.readEnabled
+        if (!allowed) return
         val nextGen = nextGeneration()
         val nextCamId = nextCameraSessionId()
         speech.stop()
@@ -70,7 +84,7 @@ class SessionCoordinator(
                 base = current.copy(
                     cameraPermission = permState,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     errorMessage = null,
@@ -94,7 +108,7 @@ class SessionCoordinator(
             pendingTask = task,
             cameraPermission = finalPermState,
             cameraError = null,
-            frameHealth = null,
+            findDiagnostic = null,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = permissionExplanationFor(finalPermState.status),
@@ -127,7 +141,7 @@ class SessionCoordinator(
                 base = current.copy(
                     cameraPermission = updatedPerm,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     cameraSessionId = nextCameraSessionId(),
                 ),
                 task = targetTask,
@@ -154,7 +168,7 @@ class SessionCoordinator(
                 base = current.copy(
                     cameraPermission = nextPerm,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     cameraSessionId = nextCameraSessionId(),
                 ),
                 task = targetTask,
@@ -197,7 +211,7 @@ class SessionCoordinator(
                         base = current.copy(
                             cameraPermission = updatedPerm,
                             cameraError = null,
-                            frameHealth = null,
+                            findDiagnostic = null,
                             cameraSessionId = nextCameraSessionId(),
                         ),
                         task = targetTask,
@@ -231,7 +245,7 @@ class SessionCoordinator(
                     pendingTask = task,
                     cameraPermission = updatedPerm,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     statusMessage = permissionExplanationFor(updatedPerm.status),
@@ -248,32 +262,102 @@ class SessionCoordinator(
         }
     }
 
-    fun startFindPreviewCheck() {
+    fun onDetectorReady(modelName: String) {
         val current = mutableState.value
-        if (!current.tasksEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
+        mutableState.value = current.copy(
+            detectorAvailability = DetectorAvailability.READY,
+            detectorModelName = modelName,
+            detectorError = null,
+        )
+    }
+
+    fun onDetectorError(message: String) {
+        val current = mutableState.value
+        val wasInFind = current.screen == Screen.SELECTING ||
+            current.screen == Screen.FINDING ||
+            (current.screen == Screen.CHECKING && current.pendingTask == TaskMode.FIND)
+        if (wasInFind) {
+            val nextGen = nextGeneration()
+            val nextCamId = nextCameraSessionId()
+            activeReplayText = null
+            mutableState.value = current.copy(
+                screen = Screen.IDLE,
+                pendingTask = null,
+                detectorAvailability = DetectorAvailability.ERROR,
+                detectorError = message,
+                cameraError = null,
+                findDiagnostic = null,
+                playbackPhase = PlaybackPhase.NONE,
+                canRepeat = false,
+                statusMessage = homeStatusFor(current.voiceAvailability, current.selectedVoiceTag),
+                errorMessage = null,
+                generation = nextGen,
+                cameraSessionId = nextCamId,
+            )
+            speech.stop()
+        } else {
+            mutableState.value = current.copy(
+                detectorAvailability = DetectorAvailability.ERROR,
+                detectorError = message,
+            )
+        }
+    }
+
+    fun retryDetectorInit() {
+        val current = mutableState.value
+        mutableState.value = current.copy(
+            detectorAvailability = DetectorAvailability.LOADING,
+            detectorError = null,
+        )
+        detector.retryDetectorInit()
+    }
+
+    fun startFindDetectorCheck() {
+        val current = mutableState.value
+        if (!current.findEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
         if (current.screen != Screen.SELECTING) return
 
         val nextGen = nextGeneration()
         val nextCamId = nextCameraSessionId()
-        activeReplayText = CheckSamples.FIND_PREVIEW_SENTENCE
+        activeReplayText = CheckSamples.FIND_START_SENTENCE
         mutableState.value = current.copy(
             screen = Screen.FINDING,
             pendingTask = TaskMode.FIND,
             cameraError = null,
-            frameHealth = null,
+            findDiagnostic = null,
             playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
             canRepeat = true,
-            statusMessage = "Starting rear camera preview and offline speech check.",
+            statusMessage = "Starting rear camera and local EfficientDet-Lite0 detector.",
             errorMessage = null,
             generation = nextGen,
             cameraSessionId = nextCamId,
         )
-        speech.speak(nextGen, CheckSamples.FIND_PREVIEW_SENTENCE)
+        speech.speak(nextGen, CheckSamples.FIND_START_SENTENCE)
+    }
+
+    /**
+     * Explicit on-demand spoken announcement of the latest verified desk detection (or image issue)
+     * during W04 T02 verification so TalkBack users can verify classes without noisy per-frame speech.
+     */
+    fun announceCurrentMatch() {
+        val current = mutableState.value
+        if (!current.findEnabled || current.screen != Screen.FINDING) return
+        val cue = DeskItemCatalog.formatDiagnosticCue(current.findDiagnostic)
+        val nextGen = nextGeneration()
+        activeReplayText = cue
+        mutableState.value = current.copy(
+            playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
+            canRepeat = true,
+            statusMessage = cue,
+            errorMessage = null,
+            generation = nextGen,
+        )
+        speech.speak(nextGen, cue)
     }
 
     fun startSimulatedRead() {
         val current = mutableState.value
-        if (!current.tasksEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
+        if (!current.readEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
         if (current.screen != Screen.READY && current.screen != Screen.FINISHED) return
 
         val nextGen = nextGeneration()
@@ -300,17 +384,17 @@ class SessionCoordinator(
         }
         mutableState.value = current.copy(
             cameraError = null,
-            frameHealth = null,
+            findDiagnostic = null,
             cameraSessionId = nextCameraSessionId(),
         )
     }
 
-    fun onFrameHealth(snapshot: FrameHealthSnapshot) {
+    fun onFindDiagnostic(snapshot: FindDiagnosticSnapshot) {
         val current = mutableState.value
         if (current.screen != Screen.FINDING) return
-        if (snapshot.generation != current.cameraSessionId) return
+        if (snapshot.cameraSessionId != current.cameraSessionId) return
         mutableState.value = current.copy(
-            frameHealth = snapshot,
+            findDiagnostic = snapshot,
             cameraError = null,
         )
     }
@@ -318,17 +402,17 @@ class SessionCoordinator(
     fun onCameraError(cameraSessionId: Long, message: String) {
         val current = mutableState.value
         if (cameraSessionId != current.cameraSessionId) return
-        if (current.cameraBindMode == dev.drishti.app.camera.CameraBindMode.OFF) return
+        if (current.cameraBindMode == CameraBindMode.OFF) return
         mutableState.value = current.copy(
             cameraError = message,
-            frameHealth = null,
+            findDiagnostic = null,
         )
     }
 
     fun repeat() {
         val current = mutableState.value
         val replayText = activeReplayText ?: return
-        if (!current.tasksEnabled || !current.canRepeat) return
+        if (!current.readEnabled || !current.canRepeat) return
         val nextScreen = when (current.screen) {
             Screen.FINDING -> Screen.FINDING
             Screen.READING, Screen.FINISHED -> Screen.READING
@@ -340,7 +424,7 @@ class SessionCoordinator(
             screen = nextScreen,
             playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
             statusMessage = if (nextScreen == Screen.FINDING) {
-                "Repeating Find preview check sentence."
+                "Repeating last spoken cue."
             } else {
                 "Repeating simulated Read sentence."
             },
@@ -364,7 +448,7 @@ class SessionCoordinator(
             Screen.IDLE -> Screen.IDLE
         }
         val status = when (targetScreen) {
-            Screen.SELECTING -> "Stopped. Camera analysis stopped and replay cleared."
+            Screen.SELECTING -> "Stopped. Camera and detector stopped. Replay cleared."
             Screen.READY -> "Stopped. Ready in Read preview. Replay cleared."
             else -> current.statusMessage
         }
@@ -373,7 +457,7 @@ class SessionCoordinator(
         mutableState.value = current.copy(
             screen = targetScreen,
             cameraError = if (needsCameraReset) null else current.cameraError,
-            frameHealth = if (needsCameraReset) null else current.frameHealth,
+            findDiagnostic = if (needsCameraReset) null else current.findDiagnostic,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = status,
@@ -393,7 +477,7 @@ class SessionCoordinator(
             screen = Screen.IDLE,
             pendingTask = null,
             cameraError = null,
-            frameHealth = null,
+            findDiagnostic = null,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = homeStatusFor(current.voiceAvailability, current.selectedVoiceTag),
@@ -438,7 +522,7 @@ class SessionCoordinator(
             pendingTask = null,
             voiceAvailability = VoiceAvailability.CHECKING,
             cameraError = null,
-            frameHealth = null,
+            findDiagnostic = null,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = "Checking installed offline English voice.",
@@ -477,7 +561,7 @@ class SessionCoordinator(
                     voiceAvailability = VoiceAvailability.MISSING_OFFLINE_VOICE,
                     selectedVoiceTag = null,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     statusMessage = "Offline English voice required.",
@@ -497,7 +581,7 @@ class SessionCoordinator(
                     voiceAvailability = VoiceAvailability.ENGINE_ERROR,
                     selectedVoiceTag = null,
                     cameraError = null,
-                    frameHealth = null,
+                    findDiagnostic = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     statusMessage = "Speech engine unavailable.",
@@ -512,7 +596,7 @@ class SessionCoordinator(
                 mutableState.value = current.copy(
                     playbackPhase = PlaybackPhase.SPEAKING,
                     statusMessage = if (current.screen == Screen.FINDING) {
-                        "Rear camera preview active. Speaking offline check cue. Press Stop to interrupt."
+                        "Speaking offline detector cue. Press Stop to interrupt."
                     } else {
                         "Speaking simulated Read sentence. Press Stop to interrupt."
                     },
@@ -527,7 +611,7 @@ class SessionCoordinator(
                     screen = nextScreen,
                     playbackPhase = PlaybackPhase.COMPLETED,
                     statusMessage = when (nextScreen) {
-                        Screen.FINDING -> "Rear camera preview active. Press Repeat, Stop, or Back to Home."
+                        Screen.FINDING -> "Detector check active. Press Announce current match, Repeat, Stop, or Back to Home."
                         Screen.FINISHED -> "Finished simulated Read sentence. Press Repeat, Play again, Stop, or Back to Home."
                         else -> current.statusMessage
                     },
@@ -558,7 +642,7 @@ class SessionCoordinator(
             TaskMode.FIND -> base.copy(
                 screen = Screen.SELECTING,
                 pendingTask = TaskMode.FIND,
-                statusMessage = "Camera access granted. Detector item buttons unlock in Week 4 after still-photo verification.",
+                statusMessage = "Local EfficientDet-Lite0 ready for diagnostic T02 check. Verified item selector unlocks in Week 5.",
             )
 
             TaskMode.READ -> base.copy(

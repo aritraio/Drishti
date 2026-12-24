@@ -3,7 +3,9 @@ package dev.drishti.app.session
 import dev.drishti.app.camera.CameraBindMode
 import dev.drishti.app.camera.CameraPermissionState
 import dev.drishti.app.camera.CameraPermissionStatus
-import dev.drishti.app.camera.FrameHealthSnapshot
+import dev.drishti.app.find.DeskItemCatalog
+import dev.drishti.app.find.DetectorAvailability
+import dev.drishti.app.find.FindDiagnosticSnapshot
 
 enum class Screen {
     IDLE,
@@ -36,12 +38,12 @@ enum class PlaybackPhase {
 }
 
 /**
- * Fixed offline check sentences for Week 3 preview verification.
- * Explicitly honest that detector labels arrive in W04 and OCR arrives in W07.
+ * Fixed offline check sentences for Week 4 detector diagnostic and Read preview verification.
+ * Explicitly honest that W05 adds item selection / 3-frame stability and W07 adds OCR.
  */
 object CheckSamples {
-    const val FIND_PREVIEW_SENTENCE: String =
-        "Rear camera preview active for Find. Object detection is not enabled yet. Press Stop to return to Find."
+    const val FIND_START_SENTENCE: String =
+        "Live detector diagnostic started using EfficientDet-Lite0. Verified desk classes appear on screen. Press Announce current match to hear detections, or Stop to return."
 
     const val READ_SENTENCE: String =
         "Simulated Read check. Rear camera preview is ready. Text recognition arrives in Week 7. Press Stop at any time to interrupt this sentence."
@@ -53,9 +55,12 @@ data class SessionUiState(
     val voiceAvailability: VoiceAvailability = VoiceAvailability.CHECKING,
     val selectedVoiceTag: String? = null,
     val selectedEnginePackage: String? = null,
+    val detectorAvailability: DetectorAvailability = DetectorAvailability.LOADING,
+    val detectorModelName: String = DeskItemCatalog.MODEL_DISPLAY_NAME,
+    val detectorError: String? = null,
     val cameraPermission: CameraPermissionState = CameraPermissionState(),
     val cameraError: String? = null,
-    val frameHealth: FrameHealthSnapshot? = null,
+    val findDiagnostic: FindDiagnosticSnapshot? = null,
     val playbackPhase: PlaybackPhase = PlaybackPhase.NONE,
     val canRepeat: Boolean = false,
     val statusMessage: String = "Checking installed offline English voice.",
@@ -63,8 +68,16 @@ data class SessionUiState(
     val generation: Long = 0L,
     val cameraSessionId: Long = 0L,
 ) {
-    val tasksEnabled: Boolean
+    /** Read depends only on the offline voice so a detector failure cannot disable Read (SYS-1). */
+    val readEnabled: Boolean
         get() = voiceAvailability == VoiceAvailability.READY
+
+    /** Find requires both offline English voice and the bundled local object detector. */
+    val findEnabled: Boolean
+        get() = voiceAvailability == VoiceAvailability.READY && detectorAvailability == DetectorAvailability.READY
+
+    val tasksEnabled: Boolean
+        get() = readEnabled
 
     val isPlaybackActive: Boolean
         get() = playbackPhase == PlaybackPhase.WAITING_QUIET_DELAY || playbackPhase == PlaybackPhase.SPEAKING

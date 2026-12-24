@@ -1,6 +1,6 @@
 # Future Android application
 
-This directory contains the Week 3 (`0.2.0-w03`) Android application module (`dev.drishti.app`, Jetpack Compose, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, CameraX `1.6.2`). Currently implemented packages: `ui/`, `session/`, `speech/`, and `camera/` (permission flow, portrait-locked rear `Preview` + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`; no bundled detector model or OCR yet). Record toolchain updates, build commands and device setup in the root README and [docs/setup.md](../docs/setup.md).
+This directory contains the Week 4 (`0.3.0-w04`) Android application module (`dev.drishti.app`, Jetpack Compose, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, CameraX `1.6.2`, MediaPipe `tasks-vision:1.5.0`). Currently implemented packages: `ui/`, `session/`, `speech/`, `camera/` (permission flow, portrait-locked rear `Preview` + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`), and `find/` (`DeskItemCatalog`, `DetectionFilter`, `MediaPipeObjectDetector` with bundled `assets/models/efficientdet_lite0_int8.tflite` + Apache-2.0 `NOTICE.txt`; diagnostic T02 mode only — W05 adds item selector/stability and W07 adds OCR). Record toolchain updates, build commands and device setup in the root README and [docs/setup.md](../docs/setup.md).
 
 ## Suggested layout inside the future Kotlin source root
 

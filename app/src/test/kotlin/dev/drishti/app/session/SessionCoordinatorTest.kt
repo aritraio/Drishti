@@ -2,8 +2,13 @@ package dev.drishti.app.session
 
 import dev.drishti.app.camera.CameraBindMode
 import dev.drishti.app.camera.CameraPermissionStatus
-import dev.drishti.app.camera.FrameHealthSnapshot
+import dev.drishti.app.camera.FloatRect
 import dev.drishti.app.camera.FrameHealthStatus
+import dev.drishti.app.camera.HorizontalZone
+import dev.drishti.app.find.DeskItemCatalog
+import dev.drishti.app.find.DetectorAvailability
+import dev.drishti.app.find.FindDiagnosticSnapshot
+import dev.drishti.app.find.VerifiedDetection
 import dev.drishti.app.speech.FakeAudioFocusController
 import dev.drishti.app.speech.FakeDelayedScheduler
 import dev.drishti.app.speech.FakeSpeechEngine
@@ -20,8 +25,9 @@ class SessionCoordinatorTest {
 
     @Test
     fun tasksStayDisabledUntilOfflineEnglishVoiceIsReadyAndRecoverOnRetry() {
-        val harness = IntegratedHarness()
-        assertFalse(harness.session.state.value.tasksEnabled)
+        val harness = IntegratedHarness(detectorReady = true)
+        assertFalse(harness.session.state.value.readEnabled)
+        assertFalse(harness.session.state.value.findEnabled)
 
         harness.session.enterFind()
         assertEquals(Screen.IDLE, harness.session.state.value.screen)
@@ -36,14 +42,54 @@ class SessionCoordinatorTest {
         assertEquals(VoiceAvailability.CHECKING, harness.session.state.value.voiceAvailability)
 
         harness.engine.callbacks!!.onVoiceReady("en-IN", "com.google.android.tts")
-        assertTrue(harness.session.state.value.tasksEnabled)
+        assertTrue(harness.session.state.value.readEnabled)
+        assertTrue(harness.session.state.value.findEnabled)
         assertEquals("en-IN", harness.session.state.value.selectedVoiceTag)
         assertNull(harness.session.state.value.errorMessage)
     }
 
     @Test
+    fun detectorErrorDisablesOnlyFindWhileKeepingReadAvailableAndRecoversOnRetry() {
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = false)
+        harness.session.onDetectorError("Missing model file")
+
+        assertEquals(DetectorAvailability.ERROR, harness.session.state.value.detectorAvailability)
+        assertFalse(harness.session.state.value.findEnabled)
+        assertTrue(harness.session.state.value.readEnabled)
+
+        harness.session.enterFind()
+        assertEquals(Screen.IDLE, harness.session.state.value.screen)
+
+        harness.session.enterRead()
+        assertEquals(Screen.READY, harness.session.state.value.screen)
+        harness.session.backToHome()
+
+        harness.session.retryDetectorInit()
+        assertEquals(1, harness.detectorPort.retryCount)
+        assertEquals(DetectorAvailability.LOADING, harness.session.state.value.detectorAvailability)
+        harness.session.onDetectorReady(DeskItemCatalog.MODEL_DISPLAY_NAME)
+        assertTrue(harness.session.state.value.findEnabled)
+    }
+
+    @Test
+    fun detectorErrorMidFindUnbindsCameraStopsSpeechAndReturnsHome() {
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
+        harness.session.enterFind()
+        harness.session.startFindDetectorCheck()
+        harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
+        harness.engine.callbacks!!.onUtteranceStarted(harness.engine.spoken.single().first)
+
+        harness.session.onDetectorError("Runtime failure")
+        assertEquals(Screen.IDLE, harness.session.state.value.screen)
+        assertEquals(CameraBindMode.OFF, harness.session.state.value.cameraBindMode)
+        assertFalse(harness.session.state.value.canRepeat)
+        assertNull(harness.session.state.value.findDiagnostic)
+        assertTrue(harness.session.state.value.readEnabled)
+    }
+
+    @Test
     fun cameraPermissionDeniedRecoversViaSettingsAndResumeWithoutLooping() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = false)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = false, detectorReady = true)
 
         // First entry asks once and lands in CHECKING.
         harness.session.enterFind()
@@ -80,65 +126,83 @@ class SessionCoordinatorTest {
     }
 
     @Test
-    fun findStopUnbindsAnalysisClearsReplayAndIgnoresLateFrameAndSpeechCallbacks() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+    fun findAnnounceStopUnbindsAnalysisClearsReplayAndIgnoresLateCallbacks() {
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterFind()
         assertEquals(Screen.SELECTING, harness.session.state.value.screen)
         assertEquals(CameraBindMode.OFF, harness.session.state.value.cameraBindMode)
 
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
         assertEquals(Screen.FINDING, harness.session.state.value.screen)
         assertEquals(CameraBindMode.PREVIEW_AND_ANALYSIS, harness.session.state.value.cameraBindMode)
         val camId = harness.session.state.value.cameraSessionId
 
-        val validSnapshot = FrameHealthSnapshot(
-            generation = camId,
+        val bottle = DeskItemCatalog.lookup("bottle")!!
+        val validSnapshot = FindDiagnosticSnapshot(
+            cameraSessionId = camId,
             timestampNs = 1_000L,
-            uprightWidth = 720,
-            uprightHeight = 1280,
+            modelName = DeskItemCatalog.MODEL_DISPLAY_NAME,
+            scoreThreshold = 0.35f,
+            health = FrameHealthStatus.USABLE,
+            detections = listOf(
+                VerifiedDetection(bottle, 0.78f, FloatRect(10f, 20f, 150f, 300f), HorizontalZone.LEFT)
+            ),
+            ignoredCount = 1,
+            inferenceMs = 42L,
+            uprightWidth = 480,
+            uprightHeight = 640,
             rotationDegrees = 90,
             cropLeft = 0,
-            cropTop = 160,
-            cropRight = 720,
-            cropBottom = 1120,
-            health = FrameHealthStatus.USABLE,
+            cropTop = 0,
+            cropRight = 480,
+            cropBottom = 640,
+            framesReceived = 3,
             framesAnalyzed = 3,
             framesReleased = 3,
         )
-        harness.session.onFrameHealth(validSnapshot)
-        assertEquals(validSnapshot, harness.session.state.value.frameHealth)
+        harness.session.onFindDiagnostic(validSnapshot)
+        assertEquals(validSnapshot, harness.session.state.value.findDiagnostic)
 
-        // Repeat during active preview keeps cameraSessionId stable (no camera flicker).
+        // Announce current match speaks the cue and preserves cameraSessionId (no camera flicker).
         harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
         val firstUtteranceId = harness.engine.spoken.single().first
         harness.engine.callbacks!!.onUtteranceStarted(firstUtteranceId)
-        harness.session.repeat()
+        harness.session.announceCurrentMatch()
+        harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
         assertEquals(camId, harness.session.state.value.cameraSessionId)
+        assertEquals("Bottle, left in view.", harness.engine.spoken.last().second)
 
-        // Stop lands in SELECTING, unbinds camera, disables Repeat, and rejects stale frame/speech/errors.
+        // Repeat keeps camera stable and replays the announced match.
+        harness.session.repeat()
+        harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
+        assertEquals(camId, harness.session.state.value.cameraSessionId)
+        assertEquals("Bottle, left in view.", harness.engine.spoken.last().second)
+
+        // Stop lands in SELECTING, unbinds camera, disables Repeat, and rejects stale diagnostic/speech/errors.
         harness.session.stop()
         assertEquals(Screen.SELECTING, harness.session.state.value.screen)
         assertEquals(CameraBindMode.OFF, harness.session.state.value.cameraBindMode)
-        assertNull(harness.session.state.value.frameHealth)
+        assertNull(harness.session.state.value.findDiagnostic)
         assertFalse(harness.session.state.value.canRepeat)
 
-        harness.session.onFrameHealth(validSnapshot.copy(health = FrameHealthStatus.TOO_DARK))
+        harness.session.onFindDiagnostic(validSnapshot.copy(health = FrameHealthStatus.TOO_DARK))
         harness.session.onCameraError(camId, "Stale bind error")
         harness.engine.callbacks!!.onUtteranceCompleted(firstUtteranceId)
-        assertNull(harness.session.state.value.frameHealth)
+        assertNull(harness.session.state.value.findDiagnostic)
         assertNull(harness.session.state.value.cameraError)
         assertEquals(Screen.SELECTING, harness.session.state.value.screen)
 
         // Repeat after Stop stays silent.
+        val countAfterStop = harness.engine.spoken.size
         harness.session.repeat()
         harness.scheduler.advanceBy(500L)
-        assertEquals(1, harness.engine.spoken.size)
+        assertEquals(countAfterStop, harness.engine.spoken.size)
     }
 
     @Test
     fun readHappyPathKeepsPreviewOnlyRepeatAndStopLandingInReady() {
-        val harness = IntegratedHarness(voiceTag = "en-US", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-US", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterRead()
         assertEquals(Screen.READY, harness.session.state.value.screen)
@@ -169,7 +233,7 @@ class SessionCoordinatorTest {
 
     @Test
     fun staleReadCallbackAfterSwitchToFindDoesNotAffectFind() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterRead()
         harness.session.startSimulatedRead()
@@ -200,9 +264,9 @@ class SessionCoordinatorTest {
 
     @Test
     fun revokedPermissionOnResumeExitsActiveCameraAndStopsSpeech() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
         harness.session.enterFind()
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
         harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
         harness.engine.callbacks!!.onUtteranceStarted(harness.engine.spoken.single().first)
 
@@ -218,7 +282,7 @@ class SessionCoordinatorTest {
 
     @Test
     fun duplicateActivationTapsDoNotQueueMultipleUtterances() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterRead()
         harness.session.startSimulatedRead()
@@ -228,18 +292,18 @@ class SessionCoordinatorTest {
 
         harness.session.backToHome()
         harness.session.enterFind()
-        harness.session.startFindPreviewCheck()
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
+        harness.session.startFindDetectorCheck()
         harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
         assertEquals(2, harness.engine.spoken.size)
     }
 
     @Test
     fun stopDuringQuietDelayPreventsSpokenOutputAndUnbindsCamera() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterFind()
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
         harness.scheduler.advanceBy(50L)
         harness.session.stop()
         harness.scheduler.advanceBy(500L)
@@ -252,10 +316,10 @@ class SessionCoordinatorTest {
 
     @Test
     fun backgroundingAndAudioFocusLossCancelActivePlaybackSafely() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterFind()
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
         harness.scheduler.advanceBy(SpeechCoordinator.DEFAULT_QUIET_DELAY_MS)
         harness.engine.callbacks!!.onUtteranceStarted(harness.engine.spoken.single().first)
 
@@ -264,7 +328,7 @@ class SessionCoordinatorTest {
         assertEquals(CameraBindMode.OFF, harness.session.state.value.cameraBindMode)
         assertFalse(harness.session.state.value.canRepeat)
 
-        harness.session.startFindPreviewCheck()
+        harness.session.startFindDetectorCheck()
         harness.session.onBackground()
         harness.scheduler.advanceBy(500L)
         assertEquals(Screen.IDLE, harness.session.state.value.screen)
@@ -275,7 +339,7 @@ class SessionCoordinatorTest {
 
     @Test
     fun voiceBecomingUnavailableMidTaskReturnsToIdleAndUnbindsCamera() {
-        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true)
+        val harness = IntegratedHarness(voiceTag = "en-IN", initiallyGranted = true, detectorReady = true)
 
         harness.session.enterRead()
         harness.session.startSimulatedRead()
@@ -284,7 +348,7 @@ class SessionCoordinatorTest {
 
         assertEquals(Screen.IDLE, harness.session.state.value.screen)
         assertEquals(CameraBindMode.OFF, harness.session.state.value.cameraBindMode)
-        assertFalse(harness.session.state.value.tasksEnabled)
+        assertFalse(harness.session.state.value.readEnabled)
         assertFalse(harness.session.state.value.canRepeat)
         assertTrue(harness.engine.spoken.isEmpty())
     }
@@ -306,14 +370,23 @@ class SessionCoordinatorTest {
         }
     }
 
+    private class FakeDetectorPort : DetectorPort {
+        var retryCount: Int = 0
+        override fun retryDetectorInit() {
+            retryCount++
+        }
+    }
+
     private class IntegratedHarness(
         voiceTag: String? = null,
         initiallyGranted: Boolean = false,
+        detectorReady: Boolean = false,
     ) {
         val engine = FakeSpeechEngine()
         val audioFocus = FakeAudioFocusController()
         val scheduler = FakeDelayedScheduler()
         val cameraPerm = FakeCameraPermissionPort(granted = initiallyGranted)
+        val detectorPort = FakeDetectorPort()
         private var sessionRef: SessionCoordinator? = null
         val speech = SpeechCoordinator(
             engine = engine,
@@ -328,6 +401,7 @@ class SessionCoordinatorTest {
                 override fun stop() = speech.stop()
             },
             cameraPermission = cameraPerm,
+            detector = detectorPort,
         )
 
         init {
@@ -335,6 +409,9 @@ class SessionCoordinatorTest {
             speech.initialize()
             if (voiceTag != null) {
                 engine.callbacks!!.onVoiceReady(voiceTag, "com.google.android.tts")
+            }
+            if (detectorReady) {
+                session.onDetectorReady(DeskItemCatalog.MODEL_DISPLAY_NAME)
             }
         }
     }
