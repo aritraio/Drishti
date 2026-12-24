@@ -14,7 +14,8 @@ These are cumulative demonstrations. Weeks are targets. Record the actual result
 
 ## Conditional work
 
-- Start with bottle, cup, book and chair as candidates. Validate metadata and physical performance before listing a class. If bottle fails validation, document a substitute for the three-zone demonstration. Fewer than two reliable classes leaves G2 unmet.
-- Try Hindi only after English and speech interaction pass. Validate its bundled recogniser and installed offline voice independently. Test Bengali separately with Tesseract and Bengali data. Hide any language missing either capability. Report each script separately.
-- Add vibration and saved non-sensitive preferences during reliability work when core controls are stable. No saved captures or speech history.
+- Candidate items are seated desk/reach COCO classes (`bottle`, `cup`, `book`, `laptop`, plus optional `bowl`, `keyboard`, `mouse`, `remote` backups — [D12](decisions.md#d12--desk-item-scope-detector-family-and-bundled-ocr)). `chair` is dropped, `cell phone` is avoided, and non-COCO items (`keys`, `wallet`, `glasses`, `pens`) are excluded. Validate metadata and physical performance before listing a class. If `bottle` fails validation, document a substitute for the three-zone demonstration. Fewer than two reliable classes leaves G2 unmet.
+- Core M2–M3 is **English-only**. Try Hindi (ML Kit Devanagari) and Bengali (Tesseract) strictly as post-MVP spikes only after English and speech interaction pass. Validate each bundled recogniser and installed offline voice independently. Hide any language missing either capability. Report each script separately.
+- Stay strictly on MediaPipe EfficientDet-Lite (Lite0 vs. Lite2 benchmark) and bundled ML Kit Latin OCR (`com.google.mlkit:text-recognition`, not unbundled Play Services). Narrow classes/thresholds before considering any later change.
+- Add vibration cues (beyond the ~2 s absence heartbeat) and saved non-sensitive preferences during reliability work when core controls are stable. No saved captures or speech history.
 - If time runs short, defer extra languages and classes, document missing evidence and preserve the two-task demo. Do not relax a metric after seeing results.

@@ -12,11 +12,11 @@ Use for G8. Every box starts unchecked. Link the final [run note](templates/run.
 
 ## Live sequence
 
-1. Show airplane mode and confirm connectivity is off. Cold launch with the installed offline voice.
-2. Select a verified item using accessible controls. Demonstrate left, centre, right and Repeat.
-3. Remove the item. Show that stale directions cease and Stop remains reachable.
-4. Read an unfamiliar, non-sensitive English notice. Pause, resume and stop. Capture a blank page to demonstrate recovery.
-5. Explain supported conditions, false detections and limits. Use a clearly labelled fallback recording of approved staged materials only if needed.
+1. Show airplane mode and confirm connectivity is off. Cold launch with the installed offline English voice (`en-IN` preferred, fallback `en-US`/`en`).
+2. Focus a verified item without starting Find. Activate it once and confirm `"Searching for [item]"`. Demonstrate left, centre, right and Repeat.
+3. Remove the item. Show the ~2 s absence heartbeat and that stale directions cease; demonstrate `Stop` → `Selecting` and explicit `Back`/`Home`.
+4. Read an unfamiliar synthetic, plain single-column English notice. Pause, resume (restarts interrupted sentence), repeat and `Stop` → `Ready`. Capture a blank or dark page to demonstrate recovery.
+5. Explain supported conditions, non-COCO and out-of-scope layout limits, false detections and deferred Hindi/Bengali spikes. Use a clearly labelled fallback recording of approved staged materials only if needed.
 
 ## Reporting
 
