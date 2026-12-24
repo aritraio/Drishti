@@ -1,16 +1,14 @@
 # Progress and session handoff
 
-**Week 3 device follow-up** — Owner B considers the updated build a pass after testing and reports that the other features work. This is the overall owner verdict. The preview click and individual checks without reported outcomes remain open, and G2 still needs two-class detector evidence. See [T02-W03-01](evaluation/runs/t02-w03-pending.md#notes--limitations).
-
 **Current position** — **G1 Passed (technical check), 1 of 8 product gates passed; Week 3 (`0.2.0-w03`) implemented and awaiting unlocked Moto Edge 70 Fusion camera checks + A's physical stills.** W03-A inspected official EfficientDet-Lite0/Lite2 metadata, checksums, Apache-2.0 rights, and COCO label maps outside Git (no model bundled yet). W03-B implemented non-looping `CAMERA` permission recovery, portrait-locked rear CameraX `1.6.2` `Preview` + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`, and `35/35` passing JVM tests. W02-A physical printing/desk items/outreach, A+B formal Q1 sign-off, and unlocked T02-W03-01 checks remain open. The semester start date is unset.
 
 ## Next session
 
-| Active task | Inputs | First action | Finish when |
-| --- | --- | --- | --- |
-| W03-B · B | [T02-W03-01](evaluation/runs/t02-w03-pending.md), [W03 joint contract](docs/w03-joint-contracts.md) | Record any specific permission and preview steps already observed. With the preview running, swipe to **Stop** with TalkBack and check whether one double-tap activates it. Run remaining camera checks with TalkBack off. | Each checklist outcome is logged, including whether TalkBack skips the preview and reaches the controls, and whether the camera releases all frames on exit |
-| W03-A / W02-A · A | [W03-A](docs/w03-a-detector-inspection.md), [W02-A checklist](docs/w02-a-checklist.md), [print pack](docs/w02-a-materials-pack.html) | Print `P01`–`P10` + `OOS-*`, collect Dev/Val vs. Held-out desk items, shoot Dev/Val stills (outside Git), run EfficientDet-Lite0/Lite2 stills, and record outreach/access gap + actual ₹ cost | Stills scores/mistakes recorded for W04-A; materials, outreach and spend logged |
-| Joint · A+B | [W01 joint review](docs/w01-joint-review.md), [W03 joint contract](docs/w03-joint-contracts.md), [decisions](decisions.md) | Confirm Q1 defaults, `Stop`/`Back` UX, ₹0–1,000 budget, and W03 frame transform / dark-frame guard / ownership contract | Checkboxes signed off and Q1 finalized in [decisions](decisions.md) before W04 detector integration |
+| Active task       | Inputs                                                                                                                               | First action                                                                                                                                                                                                                                              | Finish when                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| W03-B · B         | [T02-W03-01](evaluation/runs/t02-w03-pending.md), [W03 joint contract](docs/w03-joint-contracts.md)                                  | Unlock Moto Edge 70 Fusion and run steps 1–9 in [T02-W03-01](evaluation/runs/t02-w03-pending.md) (deny twice, Settings round-trip, upright `3:4` preview, tilt `rotation`, dark/covered lens guard, TalkBack skip, `Stop` unbind, `received == released`) | All 9 owner checks logged in [T02-W03-01](evaluation/runs/t02-w03-pending.md)                       |
+| W03-A / W02-A · A | [W03-A](docs/w03-a-detector-inspection.md), [W02-A checklist](docs/w02-a-checklist.md), [print pack](docs/w02-a-materials-pack.html) | Print `P01`–`P10` + `OOS-*`, collect Dev/Val vs. Held-out desk items, shoot Dev/Val stills (outside Git), run EfficientDet-Lite0/Lite2 stills, and record outreach/access gap + actual ₹ cost                                                             | Stills scores/mistakes recorded for W04-A; materials, outreach and spend logged                     |
+| Joint · A+B       | [W01 joint review](docs/w01-joint-review.md), [W03 joint contract](docs/w03-joint-contracts.md), [decisions](decisions.md)           | Confirm Q1 defaults, `Stop`/`Back` UX, ₹0–1,000 budget, and W03 frame transform / dark-frame guard / ownership contract                                                                                                                                   | Checkboxes signed off and Q1 finalized in [decisions](decisions.md) before W04 detector integration |
 
 Week 3 (`0.2.0-w03`) uses rear CameraX preview + luma health checks only — **no detector model or OCR exists in the APK yet** (detector lands in W04, OCR in W07).
 
@@ -18,39 +16,39 @@ Week 3 (`0.2.0-w03`) uses rear CameraX preview + luma health checks only — **n
 
 Use [workflow states](workflow.md) for tasks. For gates use Pending, Partial, Failed or Passed. Replace a dash with a relative link to the run note, including failures. Preserve prior runs in the journal.
 
-| Gate | MVP | Required evidence | Status | Latest evidence |
-| --- | --- | --- | --- | --- |
-| G1 | M0 | T01 on the phone with airplane mode and TalkBack, including offline speech, Stop and an eyes-off run. Record reviewer access status | Passed (technical only) | [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
-| G2 | M1 | T02 two verified classes, permission recovery and frame cleanup | Pending | — |
-| G3 | M1 | T03 and T05 Find, all zones, disappearance, replay and cancellation | Pending | — |
-| G4 | M2 | T04 and T05 Read, novel and blank notices, both modes offline | Pending | — |
-| G5 | M3 | T01 and T03–T05, nonvisual internal run, comparison and speech interaction | Pending | — |
-| G6 | M3 | T06 and T07, two sustained runs, restart and selected configuration | Pending | — |
-| G7 | M3 | T08 and T09, held-out report, user evidence status and fixes | Pending | — |
-| G8 | M4 | T10, fresh checkout, reproduced result and release materials | Pending | — |
+| Gate | MVP | Required evidence                                                                                                                   | Status                  | Latest evidence                                  |
+| ---- | --- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------ |
+| G1   | M0  | T01 on the phone with airplane mode and TalkBack, including offline speech, Stop and an eyes-off run. Record reviewer access status | Passed (technical only) | [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
+| G2   | M1  | T02 two verified classes, permission recovery and frame cleanup                                                                     | Pending                 | —                                                |
+| G3   | M1  | T03 and T05 Find, all zones, disappearance, replay and cancellation                                                                 | Pending                 | —                                                |
+| G4   | M2  | T04 and T05 Read, novel and blank notices, both modes offline                                                                       | Pending                 | —                                                |
+| G5   | M3  | T01 and T03–T05, nonvisual internal run, comparison and speech interaction                                                          | Pending                 | —                                                |
+| G6   | M3  | T06 and T07, two sustained runs, restart and selected configuration                                                                 | Pending                 | —                                                |
+| G7   | M3  | T08 and T09, held-out report, user evidence status and fixes                                                                        | Pending                 | —                                                |
+| G8   | M4  | T10, fresh checkout, reproduced result and release materials                                                                        | Pending                 | —                                                |
 
 ## Weekly tracker
 
 IDs are defined in [plan](plan.md). Each cell tracks that owner's task for the week. Enter actual hours separately for A and B. A dash means unreported, including expenses. Enter zero only when confirmed.
 
-| Week | A | B | Hours A / B | Team ₹ | Journal or evidence |
-| --- | --- | --- | --- | --- | --- |
-| 01 | Active | Active | — | — | [S04](#s04--week-1-environment-audit-and-ab-preparation) |
-| 02 | Active | Done | — | — | [S09](#s09--week-2-m0-shell-and-materials-pack), [S10](#s10--week-2-closeout-checklist-alignment), [S11](#s11--owner-airplane-mode-read-playback-check), [S12](#s12--owner-t01-pass-and-g1-closeout), [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
-| 03 | Active | Verify | — | — | [S13](#s13--week-3-model-metadata-camera-contracts-and-camerax-preview), [W03-A](docs/w03-a-detector-inspection.md), [W03 joint](docs/w03-joint-contracts.md), [T02-W03-01](evaluation/runs/t02-w03-pending.md) |
-| 04 | Planned | Planned | — | — | — |
-| 05 | Planned | Planned | — | — | — |
-| 06 | Planned | Planned | — | — | — |
-| 07 | Planned | Planned | — | — | — |
-| 08 | Planned | Planned | — | — | — |
-| 09 | Planned | Planned | — | — | — |
-| 10 | Planned | Planned | — | — | — |
-| 11 | Planned | Planned | — | — | — |
-| 12 | Planned | Planned | — | — | — |
-| 13 | Planned | Planned | — | — | — |
-| 14 | Planned | Planned | — | — | — |
-| 15 | Planned | Planned | — | — | — |
-| 16 | Planned | Planned | — | — | — |
+| Week | A       | B       | Hours A / B | Team ₹ | Journal or evidence                                                                                                                                                                                                                                    |
+| ---- | ------- | ------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 01   | Active  | Active  | —           | —      | [S04](#s04--week-1-environment-audit-and-ab-preparation)                                                                                                                                                                                               |
+| 02   | Active  | Done    | —           | —      | [S09](#s09--week-2-m0-shell-and-materials-pack), [S10](#s10--week-2-closeout-checklist-alignment), [S11](#s11--owner-airplane-mode-read-playback-check), [S12](#s12--owner-t01-pass-and-g1-closeout), [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
+| 03   | Active  | Verify  | —           | —      | [S13](#s13--week-3-model-metadata-camera-contracts-and-camerax-preview), [W03-A](docs/w03-a-detector-inspection.md), [W03 joint](docs/w03-joint-contracts.md), [T02-W03-01](evaluation/runs/t02-w03-pending.md)                                        |
+| 04   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 05   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 06   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 07   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 08   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 09   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 10   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 11   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 12   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 13   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 14   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 15   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
+| 16   | Planned | Planned | —           | —      | —                                                                                                                                                                                                                                                      |
 
 Planned capacity is 128 hours each. Estimated total expenses are ₹0–1,000. At weekly close add cumulative hours and costs here once reporting begins. Explain any forecast overrun and record the corresponding scope or budget decision.
 
@@ -58,31 +56,31 @@ Planned capacity is 128 hours each. Estimated total expenses are ₹0–1,000. A
 
 Keep this summary tied to a specific build and frozen case set. Add rows per configuration and script as necessary. Never substitute validation results for the final set. See [scoring rules](evaluation/README.md).
 
-| Outcome | Proposed target or comparison | Baseline | Final | Run |
-| --- | --- | --- | --- | --- |
-| Correct first item and zone within five seconds | ≥80% of present trials | Unmeasured | Unmeasured | — |
-| Wrong directions | Count and rate by policy | Unmeasured | Unmeasured | — |
-| Absent-target false announcements | Proposed ≤1/10 live three-frame trials affected, plus total false cues | Unmeasured | Unmeasured | — |
-| First correct spoken cue | Median and p95, plus missing count | Unmeasured | Unmeasured | — |
-| Clear English OCR | CER below 10% | Unmeasured | Unmeasured | — |
-| Sustained inference | Two settings, ten minutes each | Unmeasured | Unmeasured | — |
-| Cold offline launch | Both tasks after setup | Untested | Untested | — |
-| Volunteer task completion | Independent / started, assistance, time, retries, Stop and recovery | No sessions recorded | No sessions recorded | — |
+| Outcome                                         | Proposed target or comparison                                          | Baseline             | Final                | Run |
+| ----------------------------------------------- | ---------------------------------------------------------------------- | -------------------- | -------------------- | --- |
+| Correct first item and zone within five seconds | ≥80% of present trials                                                 | Unmeasured           | Unmeasured           | —   |
+| Wrong directions                                | Count and rate by policy                                               | Unmeasured           | Unmeasured           | —   |
+| Absent-target false announcements               | Proposed ≤1/10 live three-frame trials affected, plus total false cues | Unmeasured           | Unmeasured           | —   |
+| First correct spoken cue                        | Median and p95, plus missing count                                     | Unmeasured           | Unmeasured           | —   |
+| Clear English OCR                               | CER below 10%                                                          | Unmeasured           | Unmeasured           | —   |
+| Sustained inference                             | Two settings, ten minutes each                                         | Unmeasured           | Unmeasured           | —   |
+| Cold offline launch                             | Both tasks after setup                                                 | Untested             | Untested             | —   |
+| Volunteer task completion                       | Independent / started, assistance, time, retries, Stop and recovery    | No sessions recorded | No sessions recorded | —   |
 
 ## Risks and dependencies
 
 These are anticipated risks. No confirmed engineering blocker has been reported.
 
-| Trigger | Owner | Response and proof required to close |
-| --- | --- | --- |
-| No access to a volunteer | A | Record outreach status without identities. Label the project technical-only until consented evidence exists |
-| No usable offline voice | B | Check installed voice settings, repeat T01 offline, defer affected script |
-| Candidate labels missing or confused | A | Publish verified subset and rerun T02. Record any G2 shortfall |
-| Repeated or stale directions | A+B | Capture synthetic sequence, verify reset and rerun T03 and T05 |
-| TalkBack and app TTS overlap or haptic confusion | B | Tune audio focus + quiet delay and ~2 s absence heartbeat on physical phone; rerun T01, T03 and T05 |
-| Interruption or heat causes lag | B | Compare EfficientDet-Lite0 vs. Lite2 or lower rate and rerun T06 |
-| Overlap between tuning and held-out inputs | A | Quarantine affected cases, document exclusions and rebuild split before scoring |
-| Expenses exceed allowance | A+B | Resolve support costs before scheduling or limit work to technical testing |
+| Trigger                                          | Owner | Response and proof required to close                                                                        |
+| ------------------------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------- |
+| No access to a volunteer                         | A     | Record outreach status without identities. Label the project technical-only until consented evidence exists |
+| No usable offline voice                          | B     | Check installed voice settings, repeat T01 offline, defer affected script                                   |
+| Candidate labels missing or confused             | A     | Publish verified subset and rerun T02. Record any G2 shortfall                                              |
+| Repeated or stale directions                     | A+B   | Capture synthetic sequence, verify reset and rerun T03 and T05                                              |
+| TalkBack and app TTS overlap or haptic confusion | B     | Tune audio focus + quiet delay and ~2 s absence heartbeat on physical phone; rerun T01, T03 and T05         |
+| Interruption or heat causes lag                  | B     | Compare EfficientDet-Lite0 vs. Lite2 or lower rate and rerun T06                                            |
+| Overlap between tuning and held-out inputs       | A     | Quarantine affected cases, document exclusions and rebuild split before scoring                             |
+| Expenses exceed allowance                        | A+B   | Resolve support costs before scheduling or limit work to technical testing                                  |
 
 For an actual blocker add ID, opened date, affected tasks, attempted remedies, owner, next review and precise unblock condition. Close with evidence and date. Keep the history.
 
@@ -177,14 +175,12 @@ Next action, required input and definition of done
 - **Changes** — Recorded the observed phone details in the inventory, setup guide, joint checklist and Q1. Updated W01-A for speech interruption, full blank-page recovery, the P09 question and separate Find and Read walkthroughs. Documented Gradle wrapper bootstrapping for W02-B and kept the SDK proposal pending joint confirmation.
 - **Checks and outstanding evidence** — The link scan found an outdated setup anchor after the heading changed. Corrected it and reran the scan. All ten notice counts and the whitespace checks passed. Voice packs and audible offline playback were unverified because the read-only ADB inventory identified the engine only. No APK or product test run exists. B previews the installed English voice offline and A+B record the remaining Week 1 decisions. No gate advanced.
 
-
 ### S07 · Owner-reported speech preview
 
 - **Date and scope** — 2026-12-24. W01-B and SYS-1 preparation. Week 1 remains Active and G1 is pending.
 - **Evidence** — The project owner reported audible playback from the Android Text-to-speech Settings preview. The screenshot shows Google as the preferred engine, system language selection and a 5G+ indicator. The exact voice locale and connectivity during playback were unconfirmed.
 - **Changes and verification** — Updated the inventory, joint checklist and this handoff. Checked relative Markdown links and whitespace on macOS at `f0558ac` with local edits. No app run or gate result recorded. Hours and costs unreported.
 - **Next** — Confirm whether the successful preview was in airplane mode with Wi-Fi off. Repeat the preview under those conditions if needed. Check selected offline voice, focus traversal and Stop in W02 T01.
-
 
 ### S08 · Airplane-mode speech preview confirmed
 
@@ -271,23 +267,3 @@ Next action, required input and definition of done
 - **Blocker ID, impact, owner and retest condition** — none confirmed. Note: lock screen blocked automated ADB UI tap checks; owner B unlocks phone to finish [T02-W03-01](evaluation/runs/t02-w03-pending.md).
 - **Hours and weekly expense update** — unreported (`—`).
 - **Next action, required input and definition of done** — owner B runs steps 1–9 of [T02-W03-01](evaluation/runs/t02-w03-pending.md) on the unlocked Moto Edge 70 Fusion; owner A finishes W02-A materials/outreach/spend and shoots Dev/Val desk-item stills outside Git; A+B review [W01 joint review](docs/w01-joint-review.md) and [W03 joint contracts](docs/w03-joint-contracts.md) before Week 4 detector integration.
-
-### S14 · Week 3 TalkBack scrolling report and layout update
-
-- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
-- **Goal / changed files** — B reported difficulty scrolling to buttons with TalkBack. Moved the camera section below task controls on the active Find and Read screens in [DrishtiApp.kt](app/src/main/kotlin/dev/drishti/app/ui/DrishtiApp.kt). Recorded the ordering in [UI-2](specs.md) and the retest in [T02-W03-01](evaluation/runs/t02-w03-pending.md).
-- **Checks and evidence** — Offline `./gradlew testDebugUnitTest assembleDebug --offline --no-daemon` passed on macOS arm64 with JDK 17. 35 JVM tests passed. The SDK tooling emitted an XML-version warning. `adb install -r` succeeded on the connected Moto Edge 70 Fusion.
-- **Outstanding / next action** — With TalkBack enabled, B verifies traversal to Stop and Back to Home, activation on one double-tap after focus, and two-finger scrolling where the screen overflows. Record individual outcomes in the run note. Hours and expenses unreported.
-
-### S15 · Week 3 preview touch follow-up
-
-- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
-- **Observation and change** — B reported the TalkBack scrolling improvement and a click and scroll friction on touching the preview. [DrishtiApp.kt](app/src/main/kotlin/dev/drishti/app/ui/DrishtiApp.kt) explicitly hides the preview from accessibility and places Find frame status above it. Camera bindings were inspected for still capture and use Preview and ImageAnalysis only.
-- **Checks and evidence** — macOS arm64, JDK 17. `./gradlew testDebugUnitTest assembleDebug --offline --no-daemon` passed with 35 JVM tests. The SDK XML-version warning recurred. `adb install -r` succeeded on the Moto. [Run note](evaluation/runs/t02-w03-pending.md) records the owner observation separately from build evidence.
-- **Outstanding / next action** — B taps the preview and starts a two-finger scroll over it with TalkBack enabled. Record click, focus and scroll outcomes. The click source is still unknown. Hours and expenses unreported.
-
-### S16 · Week 3 owner verdict
-
-- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
-- **Evidence** — B tested the build, reported that the other features worked and considered the build a pass. Recorded the overall verdict in [T02-W03-01](evaluation/runs/t02-w03-pending.md). No individual checklist results were supplied in this follow-up.
-- **Outstanding / next action** — Record any outstanding checklist results individually when available. The click outcome was unspecified. G2 remains pending for the Week 4 two-class phone test. Hours and expenses unreported.
