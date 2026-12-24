@@ -2,7 +2,7 @@
 
 An offline Android prototype for finding a familiar object in the camera image and reading a short printed notice aloud. The intended first demonstration runs on a Moto Edge 70 Fusion in airplane mode.
 
-**Current state — M0 Week 2 accessible shell built (simulated speech only).** Gradle 9.1.0 project, Compose UI shell, offline English voice selection, session/speech coordinators, and 20 deterministic unit tests exist under `app/` (`./gradlew testDebugUnitTest assembleDebug`). Camera, object detector, OCR, models, and measured evaluation results do not exist yet. G1 awaits human airplane-mode TalkBack verification on the Moto Edge 70 Fusion. The original [semester brief](Drishti.md) is preserved.
+**Current state — Week 3 (`0.2.0-w03`) camera preview, permission flow, and EfficientDet-Lite inspection ready.** G1 passed (technical check on Moto Edge 70 Fusion with airplane mode and TalkBack). Gradle `9.1.0` project now includes CameraX `1.6.2` rear preview + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`, non-looping `CAMERA` permission recovery, and `35` passing JVM unit tests (`./gradlew testDebugUnitTest assembleDebug`). EfficientDet-Lite0/Lite2 metadata, rights, and COCO label maps are documented in [W03-A](docs/w03-a-detector-inspection.md) (no `.tflite` model bundled yet; OCR comes in Week 7). Interactive unlocked phone checks for T02 and A's physical desk-item stills remain open. The original [semester brief](Drishti.md) is preserved.
 
 ## Where to start
 

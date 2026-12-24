@@ -1,5 +1,9 @@
 package dev.drishti.app.session
 
+import dev.drishti.app.camera.CameraPermissionAction
+import dev.drishti.app.camera.CameraPermissionPolicy
+import dev.drishti.app.camera.CameraPermissionStatus
+import dev.drishti.app.camera.FrameHealthSnapshot
 import dev.drishti.app.speech.SpeechEvent
 import dev.drishti.app.speech.SpeechFailure
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,88 +17,312 @@ interface SpeechPort {
     fun stop()
 }
 
+/** Minimal camera-permission port so CAM-1 flows are deterministic and JVM-testable. */
+interface CameraPermissionPort {
+    fun isGranted(): Boolean
+    fun shouldShowRationale(): Boolean
+    fun hasAskedBefore(): Boolean
+    fun markAsked()
+    fun launchSystemPrompt()
+}
+
 /**
- * Single owner of mode, generation counter, replay validity, and Stop / Back transitions for M0.
+ * Single owner of mode, speech generation, camera session ID, permission state,
+ * replay validity, and Stop / Back transitions (CTRL-1, CAM-1, CAM-2, D15, D18, SYS-1).
  *
- * Key invariants (CTRL-1, D15, D18, SYS-1):
- * - Generation increments before cancelling speech so synchronous or delayed callbacks are ignored.
+ * Key invariants:
+ * - Speech `generation` increments before cancelling speech so synchronous or delayed callbacks are ignored.
+ * - `cameraSessionId` changes only on camera lifecycle/mode transitions (never on Repeat), preventing camera flicker.
  * - Stop immediately silences app speech, clears replay, and stays in safe mode idle:
- *   `SELECTING` (Find) or `READY` (Read).
- * - Back to Home and backgrounding clear volatile state and return `IDLE`.
+ *   `SELECTING` (Find, camera unbound) or `READY` (Read, preview retained for next capture).
+ * - Back to Home and backgrounding clear volatile state, unbind camera, and return `IDLE`.
  * - Tasks stay disabled until an installed offline English voice is confirmed.
  */
 class SessionCoordinator(
     private val speech: SpeechPort,
+    private val cameraPermission: CameraPermissionPort,
 ) {
     private val mutableState = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = mutableState.asStateFlow()
 
     private var activeReplayText: String? = null
 
-    fun enterFind() {
-        if (!mutableState.value.tasksEnabled) return
-        val nextGen = nextGeneration()
-        speech.stop()
-        activeReplayText = null
-        mutableState.value = mutableState.value.copy(
-            screen = Screen.SELECTING,
-            playbackPhase = PlaybackPhase.NONE,
-            canRepeat = false,
-            statusMessage = "Simulated Find preview. No detector items are enabled until Week 3 label checks.",
-            errorMessage = null,
-            generation = nextGen,
-        )
-    }
+    fun enterFind() = enterCameraTask(TaskMode.FIND)
 
-    fun enterRead() {
-        if (!mutableState.value.tasksEnabled) return
-        val nextGen = nextGeneration()
-        speech.stop()
-        activeReplayText = null
-        mutableState.value = mutableState.value.copy(
-            screen = Screen.READY,
-            playbackPhase = PlaybackPhase.NONE,
-            canRepeat = false,
-            statusMessage = "Simulated Read preview. Press Play simulated sentence to test offline speech and Stop.",
-            errorMessage = null,
-            generation = nextGen,
-        )
-    }
+    fun enterRead() = enterCameraTask(TaskMode.READ)
 
-    fun startSimulatedFind() {
+    private fun enterCameraTask(task: TaskMode) {
         val current = mutableState.value
         if (!current.tasksEnabled) return
+        val nextGen = nextGeneration()
+        val nextCamId = nextCameraSessionId()
+        speech.stop()
+        activeReplayText = null
+
+        val permState = CameraPermissionPolicy.onEnterCameraTask(
+            isGranted = cameraPermission.isGranted(),
+            shouldShowRationale = cameraPermission.shouldShowRationale(),
+            hasAskedBefore = cameraPermission.hasAskedBefore(),
+        )
+
+        if (permState.status == CameraPermissionStatus.GRANTED) {
+            mutableState.value = transitionToTaskIdle(
+                base = current.copy(
+                    cameraPermission = permState,
+                    cameraError = null,
+                    frameHealth = null,
+                    playbackPhase = PlaybackPhase.NONE,
+                    canRepeat = false,
+                    errorMessage = null,
+                    generation = nextGen,
+                    cameraSessionId = nextCamId,
+                ),
+                task = task,
+            )
+            return
+        }
+
+        val shouldLaunch = permState.pendingAction == CameraPermissionAction.REQUEST_SYSTEM_PROMPT
+        val finalPermState = if (shouldLaunch) {
+            CameraPermissionPolicy.onPromptLaunched(permState)
+        } else {
+            permState
+        }
+
+        mutableState.value = current.copy(
+            screen = Screen.CHECKING,
+            pendingTask = task,
+            cameraPermission = finalPermState,
+            cameraError = null,
+            frameHealth = null,
+            playbackPhase = PlaybackPhase.NONE,
+            canRepeat = false,
+            statusMessage = permissionExplanationFor(finalPermState.status),
+            errorMessage = null,
+            generation = nextGen,
+            cameraSessionId = nextCamId,
+        )
+
+        if (shouldLaunch) {
+            cameraPermission.markAsked()
+            cameraPermission.launchSystemPrompt()
+        }
+    }
+
+    fun onCameraPermissionResult(isGranted: Boolean) {
+        val current = mutableState.value
+        val updatedPerm = CameraPermissionPolicy.onSystemPromptResult(
+            current = current.cameraPermission,
+            isGranted = isGranted,
+            shouldShowRationale = if (isGranted) false else cameraPermission.shouldShowRationale(),
+        )
+        val targetTask = current.pendingTask
+        if (current.screen != Screen.CHECKING || targetTask == null) {
+            mutableState.value = current.copy(cameraPermission = updatedPerm)
+            return
+        }
+
+        if (updatedPerm.status == CameraPermissionStatus.GRANTED) {
+            mutableState.value = transitionToTaskIdle(
+                base = current.copy(
+                    cameraPermission = updatedPerm,
+                    cameraError = null,
+                    frameHealth = null,
+                    cameraSessionId = nextCameraSessionId(),
+                ),
+                task = targetTask,
+            )
+        } else {
+            mutableState.value = current.copy(
+                cameraPermission = updatedPerm,
+                statusMessage = permissionExplanationFor(updatedPerm.status),
+            )
+        }
+    }
+
+    fun retryCameraPermission() {
+        val current = mutableState.value
+        if (current.screen != Screen.CHECKING) return
+        val targetTask = current.pendingTask ?: return
+        val nextPerm = CameraPermissionPolicy.onUserRetry(
+            current = current.cameraPermission,
+            isGranted = cameraPermission.isGranted(),
+        )
+
+        if (nextPerm.status == CameraPermissionStatus.GRANTED) {
+            mutableState.value = transitionToTaskIdle(
+                base = current.copy(
+                    cameraPermission = nextPerm,
+                    cameraError = null,
+                    frameHealth = null,
+                    cameraSessionId = nextCameraSessionId(),
+                ),
+                task = targetTask,
+            )
+            return
+        }
+
+        if (nextPerm.pendingAction == CameraPermissionAction.REQUEST_SYSTEM_PROMPT) {
+            val launched = CameraPermissionPolicy.onPromptLaunched(nextPerm)
+            mutableState.value = current.copy(
+                cameraPermission = launched,
+                statusMessage = permissionExplanationFor(launched.status),
+            )
+            cameraPermission.markAsked()
+            cameraPermission.launchSystemPrompt()
+        } else {
+            mutableState.value = current.copy(
+                cameraPermission = nextPerm,
+                statusMessage = permissionExplanationFor(nextPerm.status),
+            )
+        }
+    }
+
+    fun onResumeChecks() {
+        // Recheck voice and camera permission without auto-firing prompts or starting tasks.
+        speech.recheckVoice()
+        val current = mutableState.value
+        val updatedPerm = CameraPermissionPolicy.onResumeRecheck(
+            current = current.cameraPermission,
+            isGranted = cameraPermission.isGranted(),
+            shouldShowRationale = cameraPermission.shouldShowRationale(),
+            hasAskedBefore = cameraPermission.hasAskedBefore(),
+        )
+
+        when {
+            current.screen == Screen.CHECKING && updatedPerm.status == CameraPermissionStatus.GRANTED -> {
+                val targetTask = current.pendingTask
+                if (targetTask != null) {
+                    mutableState.value = transitionToTaskIdle(
+                        base = current.copy(
+                            cameraPermission = updatedPerm,
+                            cameraError = null,
+                            frameHealth = null,
+                            cameraSessionId = nextCameraSessionId(),
+                        ),
+                        task = targetTask,
+                    )
+                } else {
+                    mutableState.value = current.copy(
+                        screen = Screen.IDLE,
+                        cameraPermission = updatedPerm,
+                        statusMessage = homeStatusFor(current.voiceAvailability, current.selectedVoiceTag),
+                    )
+                }
+            }
+
+            current.screen == Screen.CHECKING -> {
+                mutableState.value = current.copy(
+                    cameraPermission = updatedPerm,
+                    statusMessage = permissionExplanationFor(updatedPerm.status),
+                )
+            }
+
+            isTaskScreen(current.screen) && updatedPerm.status != CameraPermissionStatus.GRANTED -> {
+                val nextGen = nextGeneration()
+                val nextCamId = nextCameraSessionId()
+                val task = when (current.screen) {
+                    Screen.SELECTING, Screen.FINDING -> TaskMode.FIND
+                    else -> TaskMode.READ
+                }
+                activeReplayText = null
+                mutableState.value = current.copy(
+                    screen = Screen.CHECKING,
+                    pendingTask = task,
+                    cameraPermission = updatedPerm,
+                    cameraError = null,
+                    frameHealth = null,
+                    playbackPhase = PlaybackPhase.NONE,
+                    canRepeat = false,
+                    statusMessage = permissionExplanationFor(updatedPerm.status),
+                    errorMessage = null,
+                    generation = nextGen,
+                    cameraSessionId = nextCamId,
+                )
+                speech.stop()
+            }
+
+            else -> {
+                mutableState.value = current.copy(cameraPermission = updatedPerm)
+            }
+        }
+    }
+
+    fun startFindPreviewCheck() {
+        val current = mutableState.value
+        if (!current.tasksEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
         if (current.screen != Screen.SELECTING) return
 
         val nextGen = nextGeneration()
-        activeReplayText = SimulatedSamples.FIND_SENTENCE
+        val nextCamId = nextCameraSessionId()
+        activeReplayText = CheckSamples.FIND_PREVIEW_SENTENCE
         mutableState.value = current.copy(
             screen = Screen.FINDING,
+            pendingTask = TaskMode.FIND,
+            cameraError = null,
+            frameHealth = null,
             playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
             canRepeat = true,
-            statusMessage = "Starting simulated Find sentence.",
+            statusMessage = "Starting rear camera preview and offline speech check.",
             errorMessage = null,
             generation = nextGen,
+            cameraSessionId = nextCamId,
         )
-        speech.speak(nextGen, SimulatedSamples.FIND_SENTENCE)
+        speech.speak(nextGen, CheckSamples.FIND_PREVIEW_SENTENCE)
     }
 
     fun startSimulatedRead() {
         val current = mutableState.value
-        if (!current.tasksEnabled) return
+        if (!current.tasksEnabled || current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
         if (current.screen != Screen.READY && current.screen != Screen.FINISHED) return
 
         val nextGen = nextGeneration()
-        activeReplayText = SimulatedSamples.READ_SENTENCE
+        activeReplayText = CheckSamples.READ_SENTENCE
         mutableState.value = current.copy(
             screen = Screen.READING,
+            pendingTask = TaskMode.READ,
             playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
             canRepeat = true,
             statusMessage = "Starting simulated Read sentence.",
             errorMessage = null,
             generation = nextGen,
         )
-        speech.speak(nextGen, SimulatedSamples.READ_SENTENCE)
+        speech.speak(nextGen, CheckSamples.READ_SENTENCE)
+    }
+
+    fun retryCameraBind() {
+        val current = mutableState.value
+        if (current.cameraPermission.status != CameraPermissionStatus.GRANTED) return
+        if (current.screen != Screen.FINDING && current.screen != Screen.READY &&
+            current.screen != Screen.READING && current.screen != Screen.FINISHED
+        ) {
+            return
+        }
+        mutableState.value = current.copy(
+            cameraError = null,
+            frameHealth = null,
+            cameraSessionId = nextCameraSessionId(),
+        )
+    }
+
+    fun onFrameHealth(snapshot: FrameHealthSnapshot) {
+        val current = mutableState.value
+        if (current.screen != Screen.FINDING) return
+        if (snapshot.generation != current.cameraSessionId) return
+        mutableState.value = current.copy(
+            frameHealth = snapshot,
+            cameraError = null,
+        )
+    }
+
+    fun onCameraError(cameraSessionId: Long, message: String) {
+        val current = mutableState.value
+        if (cameraSessionId != current.cameraSessionId) return
+        if (current.cameraBindMode == dev.drishti.app.camera.CameraBindMode.OFF) return
+        mutableState.value = current.copy(
+            cameraError = message,
+            frameHealth = null,
+        )
     }
 
     fun repeat() {
@@ -112,7 +340,7 @@ class SessionCoordinator(
             screen = nextScreen,
             playbackPhase = PlaybackPhase.WAITING_QUIET_DELAY,
             statusMessage = if (nextScreen == Screen.FINDING) {
-                "Repeating simulated Find sentence."
+                "Repeating Find preview check sentence."
             } else {
                 "Repeating simulated Read sentence."
             },
@@ -125,27 +353,33 @@ class SessionCoordinator(
     fun stop() {
         val current = mutableState.value
         val nextGen = nextGeneration()
+        val needsCameraReset = current.screen == Screen.FINDING
+        val nextCamId = if (needsCameraReset) nextCameraSessionId() else current.cameraSessionId
         activeReplayText = null
 
         val targetScreen = when (current.screen) {
             Screen.FINDING, Screen.SELECTING -> Screen.SELECTING
             Screen.READING, Screen.FINISHED, Screen.READY -> Screen.READY
+            Screen.CHECKING -> Screen.CHECKING
             Screen.IDLE -> Screen.IDLE
         }
         val status = when (targetScreen) {
-            Screen.SELECTING -> "Stopped. Back in Find item check. Replay cleared."
-            Screen.READY -> "Stopped. Ready to play the simulated sentence again. Replay cleared."
+            Screen.SELECTING -> "Stopped. Camera analysis stopped and replay cleared."
+            Screen.READY -> "Stopped. Ready in Read preview. Replay cleared."
             else -> current.statusMessage
         }
 
-        // Publish invalidated generation before stopping speech so synchronous callbacks are ignored.
+        // Publish invalidated generation (and cameraSessionId on Find stop) before cancelling speech.
         mutableState.value = current.copy(
             screen = targetScreen,
+            cameraError = if (needsCameraReset) null else current.cameraError,
+            frameHealth = if (needsCameraReset) null else current.frameHealth,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = status,
             errorMessage = null,
             generation = nextGen,
+            cameraSessionId = nextCamId,
         )
         speech.stop()
     }
@@ -153,29 +387,35 @@ class SessionCoordinator(
     fun backToHome() {
         val current = mutableState.value
         val nextGen = nextGeneration()
+        val nextCamId = nextCameraSessionId()
         activeReplayText = null
         mutableState.value = current.copy(
             screen = Screen.IDLE,
+            pendingTask = null,
+            cameraError = null,
+            frameHealth = null,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = homeStatusFor(current.voiceAvailability, current.selectedVoiceTag),
             errorMessage = if (current.voiceAvailability == VoiceAvailability.READY) null else current.errorMessage,
             generation = nextGen,
+            cameraSessionId = nextCamId,
         )
         speech.stop()
     }
 
     fun onBackground() {
-        if (mutableState.value.screen != Screen.IDLE || mutableState.value.isPlaybackActive || activeReplayText != null) {
+        val current = mutableState.value
+        if (current.screen == Screen.CHECKING) {
+            // Preserve pending task across system permission dialog or App Settings round-trip (CAM-1).
+            speech.stop()
+            return
+        }
+        if (current.screen != Screen.IDLE || current.isPlaybackActive || activeReplayText != null) {
             backToHome()
         } else {
             speech.stop()
         }
-    }
-
-    fun onResumeVoiceCheck() {
-        // Recheck installed voice availability without auto-starting any task or speech.
-        speech.recheckVoice()
     }
 
     fun onAudioFocusLost() {
@@ -191,15 +431,20 @@ class SessionCoordinator(
     fun retryVoiceCheck() {
         val current = mutableState.value
         val nextGen = nextGeneration()
+        val nextCamId = nextCameraSessionId()
         activeReplayText = null
         mutableState.value = current.copy(
             screen = Screen.IDLE,
+            pendingTask = null,
             voiceAvailability = VoiceAvailability.CHECKING,
+            cameraError = null,
+            frameHealth = null,
             playbackPhase = PlaybackPhase.NONE,
             canRepeat = false,
             statusMessage = "Checking installed offline English voice.",
             errorMessage = null,
             generation = nextGen,
+            cameraSessionId = nextCamId,
         )
         speech.stop()
         speech.recheckVoice()
@@ -224,31 +469,41 @@ class SessionCoordinator(
 
             is SpeechEvent.Unavailable -> {
                 val nextGen = nextGeneration()
+                val nextCamId = nextCameraSessionId()
                 activeReplayText = null
                 mutableState.value = current.copy(
                     screen = Screen.IDLE,
+                    pendingTask = null,
                     voiceAvailability = VoiceAvailability.MISSING_OFFLINE_VOICE,
                     selectedVoiceTag = null,
+                    cameraError = null,
+                    frameHealth = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     statusMessage = "Offline English voice required.",
                     errorMessage = event.reason,
                     generation = nextGen,
+                    cameraSessionId = nextCamId,
                 )
             }
 
             is SpeechEvent.EngineError -> {
                 val nextGen = nextGeneration()
+                val nextCamId = nextCameraSessionId()
                 activeReplayText = null
                 mutableState.value = current.copy(
                     screen = Screen.IDLE,
+                    pendingTask = null,
                     voiceAvailability = VoiceAvailability.ENGINE_ERROR,
                     selectedVoiceTag = null,
+                    cameraError = null,
+                    frameHealth = null,
                     playbackPhase = PlaybackPhase.NONE,
                     canRepeat = false,
                     statusMessage = "Speech engine unavailable.",
                     errorMessage = event.reason,
                     generation = nextGen,
+                    cameraSessionId = nextCamId,
                 )
             }
 
@@ -257,7 +512,7 @@ class SessionCoordinator(
                 mutableState.value = current.copy(
                     playbackPhase = PlaybackPhase.SPEAKING,
                     statusMessage = if (current.screen == Screen.FINDING) {
-                        "Speaking simulated Find sentence. Press Stop to interrupt."
+                        "Rear camera preview active. Speaking offline check cue. Press Stop to interrupt."
                     } else {
                         "Speaking simulated Read sentence. Press Stop to interrupt."
                     },
@@ -272,7 +527,7 @@ class SessionCoordinator(
                     screen = nextScreen,
                     playbackPhase = PlaybackPhase.COMPLETED,
                     statusMessage = when (nextScreen) {
-                        Screen.FINDING -> "Finished simulated Find sentence. Press Repeat, Stop, or Back to Home."
+                        Screen.FINDING -> "Rear camera preview active. Press Repeat, Stop, or Back to Home."
                         Screen.FINISHED -> "Finished simulated Read sentence. Press Repeat, Play again, Stop, or Back to Home."
                         else -> current.statusMessage
                     },
@@ -298,7 +553,41 @@ class SessionCoordinator(
         }
     }
 
+    private fun transitionToTaskIdle(base: SessionUiState, task: TaskMode): SessionUiState {
+        return when (task) {
+            TaskMode.FIND -> base.copy(
+                screen = Screen.SELECTING,
+                pendingTask = TaskMode.FIND,
+                statusMessage = "Camera access granted. Detector item buttons unlock in Week 4 after still-photo verification.",
+            )
+
+            TaskMode.READ -> base.copy(
+                screen = Screen.READY,
+                pendingTask = TaskMode.READ,
+                statusMessage = "Rear camera preview ready. Text recognition arrives in Week 7. You can still test offline speech.",
+            )
+        }
+    }
+
+    private fun isTaskScreen(screen: Screen): Boolean = when (screen) {
+        Screen.SELECTING, Screen.FINDING, Screen.READY, Screen.READING, Screen.FINISHED -> true
+        Screen.IDLE, Screen.CHECKING -> false
+    }
+
+    private fun permissionExplanationFor(status: CameraPermissionStatus): String {
+        return when (status) {
+            CameraPermissionStatus.DENIED_PERMANENTLY ->
+                "Camera access is blocked. Open app settings to allow Camera, then return here. Photos and text stay on this phone."
+            CameraPermissionStatus.DENIED_CAN_RETRY ->
+                "Drishti needs the rear camera to locate desk items and read printed notices locally. Nothing leaves this phone. Press Retry or Back to Home."
+            else ->
+                "Checking camera access. Drishti uses the rear camera locally only when a task is open."
+        }
+    }
+
     private fun nextGeneration(): Long = mutableState.value.generation + 1L
+
+    private fun nextCameraSessionId(): Long = mutableState.value.cameraSessionId + 1L
 
     private fun homeStatusFor(availability: VoiceAvailability, voiceTag: String?): String {
         return when (availability) {

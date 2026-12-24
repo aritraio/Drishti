@@ -1,15 +1,20 @@
 package dev.drishti.app.ui
 
 import androidx.annotation.DrawableRes
+import androidx.camera.compose.CameraXViewfinder
+import androidx.camera.core.SurfaceRequest
+import androidx.camera.viewfinder.core.ImplementationMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,17 +39,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.drishti.app.R
+import dev.drishti.app.camera.CameraPermissionStatus
+import dev.drishti.app.camera.FrameHealthSnapshot
+import dev.drishti.app.camera.FrameHealthStatus
 import dev.drishti.app.session.PlaybackPhase
 import dev.drishti.app.session.Screen
 import dev.drishti.app.session.SessionUiState
@@ -53,10 +65,14 @@ import dev.drishti.app.session.VoiceAvailability
 @Composable
 fun DrishtiApp(
     state: SessionUiState,
+    surfaceRequest: SurfaceRequest?,
     onEnterFind: () -> Unit,
     onEnterRead: () -> Unit,
-    onStartSimulatedFind: () -> Unit,
+    onStartFindPreviewCheck: () -> Unit,
     onStartSimulatedRead: () -> Unit,
+    onRetryCameraPermission: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onRetryCameraBind: () -> Unit,
     onRepeat: () -> Unit,
     onStop: () -> Unit,
     onBackToHome: () -> Unit,
@@ -84,14 +100,23 @@ fun DrishtiApp(
                     onOpenTtsSettings = onOpenTtsSettings,
                 )
 
+                Screen.CHECKING -> CheckingPermissionScreen(
+                    state = state,
+                    onRetryCameraPermission = onRetryCameraPermission,
+                    onOpenAppSettings = onOpenAppSettings,
+                    onBackToHome = onBackToHome,
+                )
+
                 Screen.SELECTING -> FindSelectingScreen(
                     state = state,
-                    onStartSimulatedFind = onStartSimulatedFind,
+                    onStartFindPreviewCheck = onStartFindPreviewCheck,
                     onBackToHome = onBackToHome,
                 )
 
                 Screen.FINDING -> FindActiveScreen(
                     state = state,
+                    surfaceRequest = surfaceRequest,
+                    onRetryCameraBind = onRetryCameraBind,
                     onRepeat = onRepeat,
                     onStop = onStop,
                     onBackToHome = onBackToHome,
@@ -99,12 +124,16 @@ fun DrishtiApp(
 
                 Screen.READY -> ReadReadyScreen(
                     state = state,
+                    surfaceRequest = surfaceRequest,
+                    onRetryCameraBind = onRetryCameraBind,
                     onStartSimulatedRead = onStartSimulatedRead,
                     onBackToHome = onBackToHome,
                 )
 
                 Screen.READING, Screen.FINISHED -> ReadPlaybackScreen(
                     state = state,
+                    surfaceRequest = surfaceRequest,
+                    onRetryCameraBind = onRetryCameraBind,
                     onRepeat = onRepeat,
                     onPlayAgain = onStartSimulatedRead,
                     onStop = onStop,
@@ -141,7 +170,7 @@ private fun HomeScreen(
             StatusBanner(
                 iconRes = R.drawable.ic_play,
                 title = state.selectedVoiceTag?.let { "Offline voice ready ($it)" } ?: "Offline voice ready",
-                body = "Local English speech is available. Week 2 uses simulated sentences only.",
+                body = "Local English speech is available. Camera preview uses the rear camera locally.",
                 background = if (isDark) DrishtiColors.ReadyGreenBgDark else DrishtiColors.ReadyGreenBg,
                 contentColor = if (isDark) Color(0xFFB7F0C7) else DrishtiColors.ReadyGreen,
             )
@@ -210,19 +239,55 @@ private fun HomeScreen(
 }
 
 @Composable
+private fun CheckingPermissionScreen(
+    state: SessionUiState,
+    onRetryCameraPermission: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onBackToHome: () -> Unit,
+) {
+    val isDark = isSystemInDarkTheme()
+    val permanentlyDenied = state.cameraPermission.status == CameraPermissionStatus.DENIED_PERMANENTLY
+
+    ScreenHeading(title = "Camera access needed")
+    StatusBanner(
+        iconRes = R.drawable.ic_warning,
+        title = if (permanentlyDenied) "Permission blocked" else "Permission required",
+        body = state.statusMessage,
+        background = if (isDark) DrishtiColors.WarningAmberBgDark else DrishtiColors.WarningAmberBg,
+        contentColor = if (isDark) Color(0xFFFFE0A3) else DrishtiColors.WarningAmber,
+    )
+    if (permanentlyDenied) {
+        PrimaryActionButton(
+            label = stringResource(R.string.action_open_app_settings),
+            iconRes = R.drawable.ic_read,
+            enabled = true,
+            onClick = onOpenAppSettings,
+        )
+    } else {
+        PrimaryActionButton(
+            label = stringResource(R.string.action_retry),
+            iconRes = R.drawable.ic_repeat,
+            enabled = true,
+            onClick = onRetryCameraPermission,
+        )
+    }
+    BackHomeButton(onClick = onBackToHome)
+}
+
+@Composable
 private fun FindSelectingScreen(
     state: SessionUiState,
-    onStartSimulatedFind: () -> Unit,
+    onStartFindPreviewCheck: () -> Unit,
     onBackToHome: () -> Unit,
 ) {
     ScreenHeading(title = "Find an item")
-    SimulatedBadge()
-    StatusCard(title = "Ready for simulated check", body = state.statusMessage)
+    PreviewStageBadge()
+    StatusCard(title = "Camera ready (no detector yet)", body = state.statusMessage)
     PrimaryActionButton(
-        label = "Start simulated item check",
+        label = "Start camera preview check",
         iconRes = R.drawable.ic_find,
         enabled = state.tasksEnabled,
-        onClick = onStartSimulatedFind,
+        onClick = onStartFindPreviewCheck,
     )
     BackHomeButton(onClick = onBackToHome)
 }
@@ -230,12 +295,14 @@ private fun FindSelectingScreen(
 @Composable
 private fun FindActiveScreen(
     state: SessionUiState,
+    surfaceRequest: SurfaceRequest?,
+    onRetryCameraBind: () -> Unit,
     onRepeat: () -> Unit,
     onStop: () -> Unit,
     onBackToHome: () -> Unit,
 ) {
-    ScreenHeading(title = "Find check active")
-    SimulatedBadge()
+    ScreenHeading(title = "Find preview active")
+    PreviewStageBadge()
     StatusCard(
         title = playbackTitle(state.playbackPhase, isFind = true),
         body = state.errorMessage ?: state.statusMessage,
@@ -244,25 +311,33 @@ private fun FindActiveScreen(
         label = stringResource(R.string.action_repeat),
         iconRes = R.drawable.ic_repeat,
         enabled = state.canRepeat,
-        disabledStateDescription = "No active sentence to repeat",
+        disabledStateDescription = "No active check sentence to repeat",
         onClick = onRepeat,
     )
     StopActionButton(
-        subtitle = "Stops speech and returns to Find check",
+        subtitle = "Stops preview analysis and speech, returns to Find",
         onClick = onStop,
     )
     BackHomeButton(onClick = onBackToHome)
+    CameraStatusSection(
+        cameraError = state.cameraError,
+        frameHealth = state.frameHealth,
+        surfaceRequest = surfaceRequest,
+        onRetryCameraBind = onRetryCameraBind,
+    )
 }
 
 @Composable
 private fun ReadReadyScreen(
     state: SessionUiState,
+    surfaceRequest: SurfaceRequest?,
+    onRetryCameraBind: () -> Unit,
     onStartSimulatedRead: () -> Unit,
     onBackToHome: () -> Unit,
 ) {
     ScreenHeading(title = "Read text")
-    SimulatedBadge()
-    StatusCard(title = "Ready for simulated check", body = state.statusMessage)
+    PreviewStageBadge()
+    StatusCard(title = "Read preview ready (no OCR yet)", body = state.statusMessage)
     PrimaryActionButton(
         label = "Play simulated sentence",
         iconRes = R.drawable.ic_play,
@@ -270,11 +345,19 @@ private fun ReadReadyScreen(
         onClick = onStartSimulatedRead,
     )
     BackHomeButton(onClick = onBackToHome)
+    CameraStatusSection(
+        cameraError = state.cameraError,
+        frameHealth = null,
+        surfaceRequest = surfaceRequest,
+        onRetryCameraBind = onRetryCameraBind,
+    )
 }
 
 @Composable
 private fun ReadPlaybackScreen(
     state: SessionUiState,
+    surfaceRequest: SurfaceRequest?,
+    onRetryCameraBind: () -> Unit,
     onRepeat: () -> Unit,
     onPlayAgain: () -> Unit,
     onStop: () -> Unit,
@@ -282,7 +365,7 @@ private fun ReadPlaybackScreen(
 ) {
     val isFinished = state.screen == Screen.FINISHED
     ScreenHeading(title = if (isFinished) "Finished reading" else "Reading sentence")
-    SimulatedBadge()
+    PreviewStageBadge()
     StatusCard(
         title = playbackTitle(state.playbackPhase, isFind = false),
         body = state.errorMessage ?: state.statusMessage,
@@ -307,6 +390,80 @@ private fun ReadPlaybackScreen(
         onClick = onStop,
     )
     BackHomeButton(onClick = onBackToHome)
+    CameraStatusSection(
+        cameraError = state.cameraError,
+        frameHealth = null,
+        surfaceRequest = surfaceRequest,
+        onRetryCameraBind = onRetryCameraBind,
+    )
+}
+
+@Composable
+private fun CameraStatusSection(
+    cameraError: String?,
+    frameHealth: FrameHealthSnapshot?,
+    surfaceRequest: SurfaceRequest?,
+    onRetryCameraBind: () -> Unit,
+) {
+    val isDark = isSystemInDarkTheme()
+    if (cameraError != null) {
+        StatusBanner(
+            iconRes = R.drawable.ic_warning,
+            title = "Camera unavailable",
+            body = cameraError,
+            background = if (isDark) DrishtiColors.WarningAmberBgDark else DrishtiColors.WarningAmberBg,
+            contentColor = if (isDark) Color(0xFFFFE0A3) else DrishtiColors.WarningAmber,
+        )
+        SecondaryActionButton(
+            label = stringResource(R.string.action_retry_camera),
+            iconRes = R.drawable.ic_repeat,
+            onClick = onRetryCameraBind,
+        )
+        return
+    }
+
+    if (frameHealth != null) {
+        val label = when (frameHealth.health) {
+            FrameHealthStatus.USABLE -> "Image lighting usable"
+            FrameHealthStatus.TOO_DARK -> "Image too dark."
+            FrameHealthStatus.UNCLEAR_OR_BLOCKED -> "Image unclear."
+            FrameHealthStatus.INVALID -> "Frame check unavailable"
+        }
+        val details =
+            "Upright ${frameHealth.uprightWidth}x${frameHealth.uprightHeight} · rotation ${frameHealth.rotationDegrees}° · frames ${frameHealth.framesAnalyzed}/${frameHealth.framesReleased} released"
+        StatusCard(title = label, body = details)
+    }
+
+    CameraPreviewPanel(surfaceRequest = surfaceRequest)
+}
+
+@Composable
+private fun CameraPreviewPanel(surfaceRequest: SurfaceRequest?) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(3f / 4f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black)
+            .border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(14.dp))
+            .clearAndSetSemantics { hideFromAccessibility() },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (surfaceRequest != null) {
+            CameraXViewfinder(
+                surfaceRequest = surfaceRequest,
+                implementationMode = ImplementationMode.EMBEDDED,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = "Starting rear camera...",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+            )
+        }
+    }
 }
 
 @Composable
@@ -322,7 +479,7 @@ private fun ScreenHeading(title: String) {
 }
 
 @Composable
-private fun SimulatedBadge() {
+private fun PreviewStageBadge() {
     val isDark = isSystemInDarkTheme()
     val bg = if (isDark) DrishtiColors.WarningAmberBgDark else DrishtiColors.WarningAmberBg
     val fg = if (isDark) Color(0xFFFFE0A3) else DrishtiColors.WarningAmber
@@ -342,7 +499,7 @@ private fun SimulatedBadge() {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = stringResource(R.string.sim_badge),
+            text = stringResource(R.string.week3_badge),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             color = fg,
         )
@@ -605,7 +762,7 @@ private fun playbackTitle(phase: PlaybackPhase, isFind: Boolean): String {
     return when (phase) {
         PlaybackPhase.NONE -> if (isFind) "Find idle" else "Read idle"
         PlaybackPhase.WAITING_QUIET_DELAY -> "Preparing speech"
-        PlaybackPhase.SPEAKING -> "Speaking simulated sentence"
+        PlaybackPhase.SPEAKING -> if (isFind) "Speaking offline check cue" else "Speaking simulated sentence"
         PlaybackPhase.COMPLETED -> "Playback finished"
         PlaybackPhase.ERROR -> "Playback error"
     }

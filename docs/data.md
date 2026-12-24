@@ -34,7 +34,16 @@ No routine app recording or clip storage is enabled. All 10 practice and 20 unse
 
 ## Asset register
 
-Before adding any model, language pack, example or dependency, record the following in a reviewed entry. No assets have been selected yet. Note explicitly that ML Kit Latin OCR must be the **bundled** artifact (`com.google.mlkit:text-recognition`), not the unbundled Play Services download ([D12](../decisions.md#d12--desk-item-scope-detector-family-and-bundled-ocr)).
+Before adding any model, language pack, example or dependency, record the following in a reviewed entry. Note explicitly that ML Kit Latin OCR must be the **bundled** artifact (`com.google.mlkit:text-recognition`), not the unbundled Play Services download ([D12](../decisions.md#d12--desk-item-scope-detector-family-and-bundled-ocr)).
+
+### Recorded entries
+
+| Asset / dependency | Status | Source & version | Size / integrity | Licence & redistribution | Runtime / notes |
+| --- | --- | --- | --- | --- | --- |
+| CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`) | Added in W03-B | Google Maven `androidx.camera:*:1.6.2` | AARs via Gradle (not stored in Git) | Apache-2.0 (`camera-core` also includes BSD-3-Clause `libyuv`) | Rear camera `Preview` + `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`); `minSdk >= 23` (project uses `28`). Offline Gradle verification recorded in W03 run note |
+| `efficientdet_lite0` (`int8`, v1) | Inspected only (W03-A; **not bundled in `assets/` yet**) | `storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite` | `4,602,795` B · SHA-256 `0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb` · MD5 `cebf64af6c35e5abd734494685064842` | Apache-2.0 (upstream MediaPipe model card; `ModelMetadata.license` omitted inside `.tflite`). Trained on COCO 2017 (no COCO images redistributed) | `UINT8 [1, 320, 320, 3]`, 90-slot / 80-class `labels.txt`. Candidate default for W04-B (`docs/w03-a-detector-inspection.md`) |
+| `efficientdet_lite0` (`float16`, v1) | Inspected only (W03-A; not bundled) | `storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite` | `7,254,339` B · SHA-256 `4b59100025bea1235a84c1038879a6cccc9f6c49f5e41144e91e74d99e780993` · MD5 `8df894b732bb95a58e0271b93dc65896` | Apache-2.0 (upstream MediaPipe model card) | `FLOAT32 [1, 320, 320, 3]`, backup if `int8` underperforms |
+| `efficientdet_lite2` (`int8`, v1) | Inspected only (W03-A; not bundled) | `storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/int8/1/efficientdet_lite2.tflite` | `7,515,971` B · SHA-256 `b3f50554cb0ea559e90328845f7d9ba4d13c8bff372914d24e06bc8bb72fa896` · MD5 `b90c344ebbc67eec4e088ea3ca9cd4bf` | Apache-2.0 (upstream MediaPipe model card) | `UINT8 [1, 448, 448, 3]`, W11–W12 comparison vs. Lite0 (`Q5`) |
 
 - Name, purpose, upstream source, version, file size and integrity identifier where available.
 - Licence, redistribution permission, attribution text and whether bundled or installed separately.

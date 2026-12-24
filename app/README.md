@@ -1,6 +1,6 @@
 # Future Android application
 
-This directory contains the M0 (Week 2) Android application module (`dev.drishti.app`, Jetpack Compose, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`). Currently implemented packages: `ui/`, `session/`, and `speech/` (simulated offline speech shell; no camera, detector, or OCR yet). Record toolchain updates, build commands and device setup in the root README and [docs/setup.md](../docs/setup.md).
+This directory contains the Week 3 (`0.2.0-w03`) Android application module (`dev.drishti.app`, Jetpack Compose, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, CameraX `1.6.2`). Currently implemented packages: `ui/`, `session/`, `speech/`, and `camera/` (permission flow, portrait-locked rear `Preview` + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`; no bundled detector model or OCR yet). Record toolchain updates, build commands and device setup in the root README and [docs/setup.md](../docs/setup.md).
 
 ## Suggested layout inside the future Kotlin source root
 

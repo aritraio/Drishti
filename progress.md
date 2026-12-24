@@ -1,15 +1,18 @@
 # Progress and session handoff
 
-**Current position** — **G1 Passed (technical check), 1 of 8 product gates passed.** Owner B confirmed the Week 2 M0 shell worked on the Moto Edge 70 Fusion with airplane mode and TalkBack on, including eyes-off start and Stop in both modes. The optional early review was skipped and the access gap remains open. Week 2 closeout still needs A’s physical materials and status report and A+B’s joint Q1 sign-off before Week 3 camera work. The semester start date is unset.
+**Week 3 device follow-up** — Owner B considers the updated build a pass after testing and reports that the other features work. This is the overall owner verdict. The preview click and individual checks without reported outcomes remain open, and G2 still needs two-class detector evidence. See [T02-W03-01](evaluation/runs/t02-w03-pending.md#notes--limitations).
+
+**Current position** — **G1 Passed (technical check), 1 of 8 product gates passed; Week 3 (`0.2.0-w03`) implemented and awaiting unlocked Moto Edge 70 Fusion camera checks + A's physical stills.** W03-A inspected official EfficientDet-Lite0/Lite2 metadata, checksums, Apache-2.0 rights, and COCO label maps outside Git (no model bundled yet). W03-B implemented non-looping `CAMERA` permission recovery, portrait-locked rear CameraX `1.6.2` `Preview` + `ImageAnalysis`, `FrameGeometry`, `DarkFrameGuard`, and `35/35` passing JVM tests. W02-A physical printing/desk items/outreach, A+B formal Q1 sign-off, and unlocked T02-W03-01 checks remain open. The semester start date is unset.
 
 ## Next session
 
 | Active task | Inputs | First action | Finish when |
 | --- | --- | --- | --- |
-| W02-A · A | [W02-A checklist](docs/w02-a-checklist.md), [print pack](docs/w02-a-materials-pack.html), [W01-A materials](docs/w01-a-materials.md) | Print `P01`–`P10` + `OOS-*` sheets (pages 2–13), prepare `NEG-BLANK-01` and `OOS-HAND-01`, collect Dev/Val vs. Held-out desk items, record outreach/access gap and actual ₹ cost | Printed/collected status, outreach status (or access gap) and actual spend logged |
-| Joint · A+B | [W01 joint review](docs/w01-joint-review.md), [decisions](decisions.md) | Formally confirm Q1 defaults exercised by W02-B (`dev.drishti.app`, `minSdk = 28`, `compileSdk`/`targetSdk = 36`, Gradle `9.1.0`, AGP `9.0.1`), `Stop`/`Back` UX, consent draft plan and ₹0–1,000 budget | Checkboxes confirmed and Q1 finalized in [decisions](decisions.md) before starting W03 camera work |
+| W03-B · B | [T02-W03-01](evaluation/runs/t02-w03-pending.md), [W03 joint contract](docs/w03-joint-contracts.md) | Record any specific permission and preview steps already observed. With the preview running, swipe to **Stop** with TalkBack and check whether one double-tap activates it. Run remaining camera checks with TalkBack off. | Each checklist outcome is logged, including whether TalkBack skips the preview and reaches the controls, and whether the camera releases all frames on exit |
+| W03-A / W02-A · A | [W03-A](docs/w03-a-detector-inspection.md), [W02-A checklist](docs/w02-a-checklist.md), [print pack](docs/w02-a-materials-pack.html) | Print `P01`–`P10` + `OOS-*`, collect Dev/Val vs. Held-out desk items, shoot Dev/Val stills (outside Git), run EfficientDet-Lite0/Lite2 stills, and record outreach/access gap + actual ₹ cost | Stills scores/mistakes recorded for W04-A; materials, outreach and spend logged |
+| Joint · A+B | [W01 joint review](docs/w01-joint-review.md), [W03 joint contract](docs/w03-joint-contracts.md), [decisions](decisions.md) | Confirm Q1 defaults, `Stop`/`Back` UX, ₹0–1,000 budget, and W03 frame transform / dark-frame guard / ownership contract | Checkboxes signed off and Q1 finalized in [decisions](decisions.md) before W04 detector integration |
 
-M0 Week 2 uses **simulated** fixed offline sentences only — no camera, detector, or OCR exists yet.
+Week 3 (`0.2.0-w03`) uses rear CameraX preview + luma health checks only — **no detector model or OCR exists in the APK yet** (detector lands in W04, OCR in W07).
 
 ## Gate ledger
 
@@ -34,7 +37,7 @@ IDs are defined in [plan](plan.md). Each cell tracks that owner's task for the w
 | --- | --- | --- | --- | --- | --- |
 | 01 | Active | Active | — | — | [S04](#s04--week-1-environment-audit-and-ab-preparation) |
 | 02 | Active | Done | — | — | [S09](#s09--week-2-m0-shell-and-materials-pack), [S10](#s10--week-2-closeout-checklist-alignment), [S11](#s11--owner-airplane-mode-read-playback-check), [S12](#s12--owner-t01-pass-and-g1-closeout), [T01-W02-01](evaluation/runs/t01-w02-pending.md) |
-| 03 | Planned | Planned | — | — | — |
+| 03 | Active | Verify | — | — | [S13](#s13--week-3-model-metadata-camera-contracts-and-camerax-preview), [W03-A](docs/w03-a-detector-inspection.md), [W03 joint](docs/w03-joint-contracts.md), [T02-W03-01](evaluation/runs/t02-w03-pending.md) |
 | 04 | Planned | Planned | — | — | — |
 | 05 | Planned | Planned | — | — | — |
 | 06 | Planned | Planned | — | — | — |
@@ -243,3 +246,48 @@ Next action, required input and definition of done
 - **Intended outcome and evidence** — Owner B confirmed all five follow-up checks worked on the installed build with airplane mode and TalkBack on. The checks covered cold launch and Home swipe order, simulated Find speech and immediate Stop, simulated Read speech with Repeat and immediate Stop, background silence and eyes-off start and Stop in both modes. No failures were reported. Updated [T01-W02-01](evaluation/runs/t01-w02-pending.md) and this tracker.
 - **Checks run and limitations** — Reviewed run note and gate status, checked local links and ran `git diff --check` on macOS. The owner’s report is qualitative. The quiet delay was configured, with no new timing measurement. The optional reviewer was not contacted. The run is internal technical evidence. No new automated or device tests were run by the assistant. Actual hours and expenses remain unreported.
 - **Next action and finish condition** — A records physical materials, reviewer access status and expenses. A+B complete the [joint review](docs/w01-joint-review.md) and finalize Q1 in [decisions](decisions.md) before Week 3 camera work.
+
+### S13 · Week 3 model metadata, camera contracts, and CameraX preview
+
+- **Date / owner / reviewer** — 2026-12-24 · project owner with AI assistant (implemented W03-A digital inspection + W03 joint pure-Kotlin contracts + W03-B CameraX permission & rear preview; physical Dev/Val stills, unlocked phone checks, and formal A+B review remain open).
+- **Task, MVP, gate, spec IDs and state** — `W03-A` (Planned → Active), `W03-B` (Planned → Verify), `G2` (`Pending`, awaiting W04 two-class detector + T02 run), `CAM-1`, `CAM-2`, `FIND-1`, `FIND-2`, `UI-1`, `UI-2`, `CTRL-1`, `DATA-1`, `D12`, `D13`, `D15`, `Q2`. **1 of 8 product gates passed (G1 technical only).**
+- **Intended observable outcome** — verify official EfficientDet-Lite0/Lite2 metadata, hashes, Apache-2.0 upstream rights, and exact COCO label map indices without committing unreviewed weights (W03-A); define pure-Kotlin `FrameGeometry`, `DarkFrameGuard`, `CameraPermissionPolicy`, and single-owner frame release contracts (Joint); and ship CameraX `1.6.2` non-looping permission recovery + portrait-locked rear preview + rotation-aware `ImageAnalysis` with zero frame leaks (W03-B).
+- **Changed files and reason** —
+  - Created [evaluation/scripts/inspect_tflite.py](evaluation/scripts/inspect_tflite.py) (pure-stdlib FlatBuffer/ZIP inspector), [docs/w03-a-detector-inspection.md](docs/w03-a-detector-inspection.md), [docs/w03-joint-contracts.md](docs/w03-joint-contracts.md), and [evaluation/runs/t02-w03-pending.md](evaluation/runs/t02-w03-pending.md).
+  - Added CameraX `1.6.2` (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`) to [gradle/libs.versions.toml](gradle/libs.versions.toml) and [app/build.gradle.kts](app/build.gradle.kts) (`versionCode = 2`, `versionName = "0.2.0-w03"`), plus `CAMERA` permission (`<uses-feature android:name="android.hardware.camera" android:required="false" />`) in [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
+  - Added `camera/` package: `FrameTransform.kt`, `DarkFrameGuard.kt`, `CameraPermissionPolicy.kt`, `FrameSnapshot.kt`, and `RearCameraController.kt` (separate `cameraSessionId` from speech `generation`; `Preview` locked to `Surface.ROTATION_0` while `ImageAnalysis.targetRotation` tracks device tilt; `try { ... } finally { imageProxy.close() }`).
+  - Updated `SessionState.kt`, `SessionCoordinator.kt` (added `Screen.CHECKING`, preserved `CHECKING` across `onBackground()` for App Settings round-trip, revocation handling on resume, stale-callback rejection), `MainActivity.kt`, `DrishtiApp.kt` (decorative preview skipped by TalkBack via `clearAndSetSemantics {}`), `strings.xml`, and tests (`FrameTransformTest`, `DarkFrameGuardTest`, `CameraPermissionPolicyTest`, expanded `SessionCoordinatorTest`).
+  - Updated [docs/data.md](docs/data.md) (Asset register entries), [decisions.md](decisions.md) (`Q2` note), [app/README.md](app/README.md), [README.md](README.md), and [progress.md](progress.md) (restored `S12` from `HEAD` after an open editor buffer momentarily reverted the file without new content, then appended `S13`).
+- **Checks run and environment** — macOS 27.0.1 (`arm64`), JDK 17 (`17.0.21.1+0`), API 36 SDK, Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, Compose BOM `2026.03.01`, CameraX `1.6.2`, base commit `3ab6da6`:
+  - `inspect_tflite.py` on official `efficientdet_lite0` (`int8`, `float16`) and `efficientdet_lite2` (`int8`) downloaded to scratch outside Git: all 3 MD5s matched GCS ETags; byte-identical 90-slot / 80-class `labels.txt`; all 8 desk candidates present (`bottle` 43, `cup` 46, `bowl` 50, `laptop` 72, `mouse` 73, `remote` 74, `keyboard` 75, `book` 83); `chair` (61) and `cell phone` (76) flagged excluded; non-COCO items absent; `py_compile` clean.
+  - `./gradlew testDebugUnitTest assembleDebug --no-daemon`: `BUILD SUCCESSFUL in 41s` (0 compiler warnings).
+  - `./gradlew testDebugUnitTest --offline --no-daemon`: `BUILD SUCCESSFUL in 4s`; `35/35` JVM unit tests passed (`CameraPermissionPolicyTest` 3, `DarkFrameGuardTest` 5, `FrameTransformTest` 5, `SessionCoordinatorTest` 10, `SpeechCoordinatorTest` 7, `VoicePolicyTest` 5; 0 failures/errors/skipped).
+  - Merged manifest: `CAMERA` only (zero `INTERNET`/`RECORD_AUDIO`), `allowBackup="false"`, `screenOrientation="portrait"`.
+  - `zipalign -c -P 16 -v 4 app-debug.apk`: all 12 `.so` entries across 4 ABIs `(OK)`, `Verification successful` (note `stripDebugDebugSymbols` warned on 3 unstripped debug libs).
+  - Moto Edge 70 Fusion (Android 17 / API 37, `airplane_mode_on = 0`, `talkback = null`): streamed install succeeded; cold launch `Status: ok`, `TotalTime: 1214 ms`, zero `AndroidRuntime:E` crashes; `DrishtiSpeech` logged `Selected offline voice locale=en-IN engine=com.google.android.tts`.
+- **Evidence links, counts and failures** — [T02-W03-01](evaluation/runs/t02-w03-pending.md), [W03-A](docs/w03-a-detector-inspection.md), [W03 joint](docs/w03-joint-contracts.md). Historical minor bug caught during `inspect_tflite.py` authoring (`process_units` FlatBuffer offset assumption) was fixed cleanly before final run.
+- **Skipped checks and reason** — interactive permission denial (`Don't allow` twice + Settings return), upright rear preview, tilt rotation metadata, dark/covered lens guard, `received == released` unbind log, and TalkBack traversal skipped because the phone keyguard was locked (`mWakefulness=Dozing`, `showing=true`). Physical Dev/Val desk-item stills skipped because A has not yet collected the physical items/photos. Human W01 joint Q1 sign-off and W02-A printing/outreach/spend remain open.
+- **Decisions or assumptions changed** — provisional Q3 `FrameHealthThresholds` (`minMeanLuma = 28.0`, `minBlockedLumaStdDev = 5.5`, `maxLowTextureMeanLuma = 90.0`) documented in `DarkFrameGuard.kt` and `docs/w03-joint-contracts.md` pending real phone calibration. `cameraSessionId` separated from speech `generation`. No `.tflite` model committed to `assets/`.
+- **Blocker ID, impact, owner and retest condition** — none confirmed. Note: lock screen blocked automated ADB UI tap checks; owner B unlocks phone to finish [T02-W03-01](evaluation/runs/t02-w03-pending.md).
+- **Hours and weekly expense update** — unreported (`—`).
+- **Next action, required input and definition of done** — owner B runs steps 1–9 of [T02-W03-01](evaluation/runs/t02-w03-pending.md) on the unlocked Moto Edge 70 Fusion; owner A finishes W02-A materials/outreach/spend and shoots Dev/Val desk-item stills outside Git; A+B review [W01 joint review](docs/w01-joint-review.md) and [W03 joint contracts](docs/w03-joint-contracts.md) before Week 4 detector integration.
+
+### S14 · Week 3 TalkBack scrolling report and layout update
+
+- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
+- **Goal / changed files** — B reported difficulty scrolling to buttons with TalkBack. Moved the camera section below task controls on the active Find and Read screens in [DrishtiApp.kt](app/src/main/kotlin/dev/drishti/app/ui/DrishtiApp.kt). Recorded the ordering in [UI-2](specs.md) and the retest in [T02-W03-01](evaluation/runs/t02-w03-pending.md).
+- **Checks and evidence** — Offline `./gradlew testDebugUnitTest assembleDebug --offline --no-daemon` passed on macOS arm64 with JDK 17. 35 JVM tests passed. The SDK tooling emitted an XML-version warning. `adb install -r` succeeded on the connected Moto Edge 70 Fusion.
+- **Outstanding / next action** — With TalkBack enabled, B verifies traversal to Stop and Back to Home, activation on one double-tap after focus, and two-finger scrolling where the screen overflows. Record individual outcomes in the run note. Hours and expenses unreported.
+
+### S15 · Week 3 preview touch follow-up
+
+- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
+- **Observation and change** — B reported the TalkBack scrolling improvement and a click and scroll friction on touching the preview. [DrishtiApp.kt](app/src/main/kotlin/dev/drishti/app/ui/DrishtiApp.kt) explicitly hides the preview from accessibility and places Find frame status above it. Camera bindings were inspected for still capture and use Preview and ImageAnalysis only.
+- **Checks and evidence** — macOS arm64, JDK 17. `./gradlew testDebugUnitTest assembleDebug --offline --no-daemon` passed with 35 JVM tests. The SDK XML-version warning recurred. `adb install -r` succeeded on the Moto. [Run note](evaluation/runs/t02-w03-pending.md) records the owner observation separately from build evidence.
+- **Outstanding / next action** — B taps the preview and starts a two-finger scroll over it with TalkBack enabled. Record click, focus and scroll outcomes. The click source is still unknown. Hours and expenses unreported.
+
+### S16 · Week 3 owner verdict
+
+- **Date / owner / task / MVP** — 2026-12-24 · B · W03-B · M1 (`Verify`).
+- **Evidence** — B tested the build, reported that the other features worked and considered the build a pass. Recorded the overall verdict in [T02-W03-01](evaluation/runs/t02-w03-pending.md). No individual checklist results were supplied in this follow-up.
+- **Outstanding / next action** — Record any outstanding checklist results individually when available. The click outcome was unspecified. G2 remains pending for the Week 4 two-class phone test. Hours and expenses unreported.

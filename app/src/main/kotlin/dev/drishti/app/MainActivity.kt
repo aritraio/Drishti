@@ -1,15 +1,25 @@
 package dev.drishti.app
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.drishti.app.camera.RearCameraController
+import dev.drishti.app.session.CameraPermissionPort
 import dev.drishti.app.session.Screen
 import dev.drishti.app.session.SessionCoordinator
 import dev.drishti.app.session.SpeechPort
@@ -22,12 +32,20 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var speechCoordinator: SpeechCoordinator
     private lateinit var sessionCoordinator: SessionCoordinator
+    private lateinit var cameraController: RearCameraController
     private var hasStoppedOnce = false
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        sessionCoordinator.onCameraPermissionResult(granted)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val uiFlags = getSharedPreferences(PREFS_UI_FLAGS, Context.MODE_PRIVATE)
         val bridge = AndroidSpeechBridge(
             context = this,
             onAudioFocusLost = { sessionCoordinator.onAudioFocusLost() },
@@ -38,17 +56,57 @@ class MainActivity : ComponentActivity() {
             scheduler = bridge,
             onEvent = { event -> sessionCoordinator.handleSpeechEvent(event) },
         )
+        cameraController = RearCameraController(
+            context = this,
+            lifecycleOwner = this,
+            onFrameHealth = { snapshot -> sessionCoordinator.onFrameHealth(snapshot) },
+            onCameraError = { cameraSessionId, message ->
+                sessionCoordinator.onCameraError(cameraSessionId, message)
+            },
+        )
         sessionCoordinator = SessionCoordinator(
             speech = object : SpeechPort {
                 override fun recheckVoice() = speechCoordinator.recheckVoice()
                 override fun speak(generation: Long, text: String) = speechCoordinator.speak(generation, text)
                 override fun stop() = speechCoordinator.stop()
-            }
+            },
+            cameraPermission = object : CameraPermissionPort {
+                override fun isGranted(): Boolean {
+                    return ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA,
+                    ) == PackageManager.PERMISSION_GRANTED
+                }
+
+                override fun shouldShowRationale(): Boolean {
+                    return ActivityCompat.shouldShowRequestPermissionRationale(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA,
+                    )
+                }
+
+                override fun hasAskedBefore(): Boolean {
+                    return uiFlags.getBoolean(KEY_ASKED_CAMERA, false)
+                }
+
+                override fun markAsked() {
+                    uiFlags.edit().putBoolean(KEY_ASKED_CAMERA, true).apply()
+                }
+
+                override fun launchSystemPrompt() {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
         )
         speechCoordinator.initialize()
 
         setContent {
             val state by sessionCoordinator.state.collectAsStateWithLifecycle()
+            val surfaceRequest by cameraController.surfaceRequest.collectAsStateWithLifecycle()
+
+            LaunchedEffect(state.cameraBindMode, state.cameraSessionId) {
+                cameraController.applyBinding(state.cameraBindMode, state.cameraSessionId)
+            }
 
             BackHandler(enabled = state.screen != Screen.IDLE) {
                 sessionCoordinator.backToHome()
@@ -57,10 +115,14 @@ class MainActivity : ComponentActivity() {
             DrishtiTheme {
                 DrishtiApp(
                     state = state,
+                    surfaceRequest = surfaceRequest,
                     onEnterFind = sessionCoordinator::enterFind,
                     onEnterRead = sessionCoordinator::enterRead,
-                    onStartSimulatedFind = sessionCoordinator::startSimulatedFind,
+                    onStartFindPreviewCheck = sessionCoordinator::startFindPreviewCheck,
                     onStartSimulatedRead = sessionCoordinator::startSimulatedRead,
+                    onRetryCameraPermission = sessionCoordinator::retryCameraPermission,
+                    onOpenAppSettings = ::openAppSettings,
+                    onRetryCameraBind = sessionCoordinator::retryCameraBind,
                     onRepeat = sessionCoordinator::repeat,
                     onStop = sessionCoordinator::stop,
                     onBackToHome = sessionCoordinator::backToHome,
@@ -74,17 +136,19 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (hasStoppedOnce) {
-            sessionCoordinator.onResumeVoiceCheck()
+            sessionCoordinator.onResumeChecks()
         }
     }
 
     override fun onStop() {
         hasStoppedOnce = true
+        cameraController.unbind()
         sessionCoordinator.onBackground()
         super.onStop()
     }
 
     override fun onDestroy() {
+        cameraController.release()
         speechCoordinator.release()
         super.onDestroy()
     }
@@ -94,11 +158,32 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(ttsIntent)
         } catch (_: ActivityNotFoundException) {
-            try {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            } catch (_: ActivityNotFoundException) {
-                // Keep user on Home with Retry guidance if no Settings activity resolves.
-            }
+            openFallbackSettings()
         }
+    }
+
+    private fun openAppSettings() {
+        val appIntent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        )
+        try {
+            startActivity(appIntent)
+        } catch (_: ActivityNotFoundException) {
+            openFallbackSettings()
+        }
+    }
+
+    private fun openFallbackSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            // Keep user on screen with Retry guidance if no Settings activity resolves.
+        }
+    }
+
+    companion object {
+        private const val PREFS_UI_FLAGS = "drishti_ui_flags"
+        private const val KEY_ASKED_CAMERA = "has_asked_camera_permission"
     }
 }
